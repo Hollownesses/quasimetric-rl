@@ -292,4 +292,6 @@ results/neural_mechanism_suite/<protocol_version>/<run_id>/
 
 后续新增同图双预算基线验收配置 `configs/mechanism_suite/baseline_qualification.json` 与 `qualify-baseline` 命令。128 步只检验工程接入；神经基线需另行通过固定终点、多初始化、预算可行、参考目标差和原始/最终排序的联合验收。具体数值协议与定位对照保存在 `results/neural_baseline_repair_20261119/PROTOCOL.md`。开发与扩规模模板采用该优化配置作为起点，其他图的基线仍需重新验证。
 
+局部互补方法现已接入三网络同步学习率衰减、可选 ExtraAdam 和逐方法训练预算。首轮四配置开发与五种子同图对照保存在 `results/neural_local_optimization_20261119/report.md`。当前诊断候选虽能完整执行，原生流策略尚未纠正错选；开发/扩规模模板中的该配置仍未通过有效性验收。
+
 第一版采用一个明确的两动作探针，线性推远参考与训练目标匹配；当前节点数与路径长度尚未完全解耦。多目标、多个串联决策点、softplus 参考、独立 actor 和连续环境仍属于扩展项，不能从现有交付推断这些能力已经实现。

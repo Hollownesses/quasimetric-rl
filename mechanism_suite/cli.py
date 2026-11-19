@@ -31,6 +31,9 @@ def run_matrix(config, output):
     train_allowed = {"steps", "batch_size", "wall_seconds", "checkpoint_every", "threads", "sampling"}
     if set(training) - train_allowed:
         raise ValueError("unknown training keys")
+    for method in config["methods"]:
+        if set(method.get("training", {})) - train_allowed:
+            raise ValueError("unknown method training override keys")
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "config.json", config)
@@ -64,6 +67,7 @@ def run_matrix(config, output):
             write_json(output / "matrix.json", manifest)
             continue
         settings = dict(training)
+        settings.update(method.get("training", {}))
         settings["wall_seconds"] = min(float(settings.get("wall_seconds", 300)), remaining)
         print("RUN", slot["path"], flush=True)
         try:

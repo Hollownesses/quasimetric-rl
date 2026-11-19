@@ -40,10 +40,12 @@ class Config:
     flow_scale: float = 1.0
     dual_initial: float = 1.0
     lr_decay_start: int = 0
-    lr_decay_end: int = 0  # 0 disables the QRL primal learning-rate schedule
+    lr_decay_end: int = 0  # 0 disables the primal/dual learning-rate schedule
     lr_final_ratio: float = 0.01
     dual_lr_final_ratio: float = 1.0  # 1 retains the legacy constant multiplier rate
     feasible_output: bool = False  # optional, training-log-only radial feasibility recovery
+    saddle_optimizer: str = "adam"
+    saddle_beta1: float = 0.9
 
     def validate(self):
         if self.dtype not in ("float32", "float64"):
@@ -64,6 +66,8 @@ class Config:
             raise ValueError("invalid learning-rate schedule")
         if not isinstance(self.feasible_output, bool):
             raise ValueError("feasible_output must be boolean")
+        if self.saddle_optimizer not in ("adam", "extraadam") or not 0 <= self.saddle_beta1 < 1:
+            raise ValueError("invalid saddle optimizer")
         return self
 
 
@@ -116,7 +120,7 @@ class Method:
         self.steps = state["steps"]
         self.output_scale = state.get("output_scale", 1.0)
 
-    def _step(self, loss, ascent=()):
+    def _step(self, loss, ascent=(), restore=None, count=True):
         for optimizer in self.optimizers.values():
             optimizer.zero_grad(set_to_none=True)
         if not torch.isfinite(loss):
@@ -129,9 +133,22 @@ class Method:
             for parameter in self.networks[name].parameters():
                 if parameter.grad is not None:
                     parameter.grad.neg_()
+        if restore is not None:
+            with torch.no_grad():
+                for parameter, original in zip(self.networks.parameters(), restore):
+                    parameter.copy_(original)
         for optimizer in self.optimizers.values():
             optimizer.step()
-        self.steps += 1
+        self.steps += int(count)
+
+    def _extra_step(self, objective, ascent=()):
+        """Two Adam moment updates; the correction is applied to the original point."""
+        original = [p.detach().clone() for p in self.networks.parameters()]
+        first, _ = objective()
+        self._step(first, ascent, count=False)
+        second, metrics = objective()
+        self._step(second, ascent, restore=original)
+        return second, dict(metrics, predictor_H=first.detach())
 
     @torch.no_grad()
     def distance(self, source, target, chunk=1024):
@@ -257,7 +274,8 @@ class LocalComplementarity(Method):
                                             dual_bias, self.cfg.layer_norm)
         self.networks.to(device=self.device, dtype=self.dtype)
         self.optimizers = {name: torch.optim.Adam(module.parameters(),
-                            lr=self.cfg.dual_lr if name == "dual" else self.cfg.lr)
+                            lr=self.cfg.dual_lr if name == "dual" else self.cfg.lr,
+                            betas=(self.cfg.saddle_beta1, .999))
                            for name, module in self.networks.items()}
 
     def weight(self, s, a, goal, active):
@@ -280,9 +298,25 @@ class LocalComplementarity(Method):
         return H, dict(S=S, risk=R, source=source, coupling=coupling, w_mean=w.mean())
 
     def update(self, batch):
-        H, metrics = self.objective(self.batch(batch))
-        self._step(H, ascent=("dual",))
-        return dict(H=float(H.detach()), **{k: float(v.detach()) for k, v in metrics.items()}, gradient_evaluations=1)
+        if self.cfg.lr_decay_end:
+            fraction = min(1., max(0., (self.steps - self.cfg.lr_decay_start) /
+                                     max(1, self.cfg.lr_decay_end - self.cfg.lr_decay_start - 1)))
+            ratio = self.cfg.lr_final_ratio + (1 - self.cfg.lr_final_ratio) * (1 + math.cos(math.pi * fraction)) / 2
+            dual_ratio = self.cfg.dual_lr_final_ratio + (1 - self.cfg.dual_lr_final_ratio) * (1 + math.cos(math.pi * fraction)) / 2
+            for name, optimizer in self.optimizers.items():
+                for group in optimizer.param_groups:
+                    group["lr"] = self.cfg.dual_lr * dual_ratio if name == "dual" else self.cfg.lr * ratio
+        b = self.batch(batch)
+        if self.cfg.saddle_optimizer == "extraadam":
+            H, metrics = self._extra_step(lambda: self.objective(b), ascent=("dual",))
+            evaluations = 2
+        else:
+            H, metrics = self.objective(b)
+            self._step(H, ascent=("dual",))
+            evaluations = 1
+        return dict(H=float(H.detach()), **{k: float(v.detach()) for k, v in metrics.items()},
+                    lr=self.optimizers["distance"].param_groups[0]["lr"],
+                    dual_lr=self.optimizers["dual"].param_groups[0]["lr"], gradient_evaluations=evaluations)
 
     def capabilities(self):
         return ["distance", "flow_density", "multipliers"]

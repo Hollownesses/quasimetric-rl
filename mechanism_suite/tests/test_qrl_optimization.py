@@ -113,3 +113,22 @@ def test_short_training_does_not_qualify_from_reference_labels_alone(tmp_path):
     assert not result['passed']
     assert any('objective gap' in reason for reason in result['pairs'][0]['reasons'])
     assert main(['qualify-baseline','--root',str(tmp_path),'--min-seeds','1']) == 1
+
+
+def test_local_schedule_updates_all_three_optimizers_and_resumes(tmp_path):
+    case = tmp_path/'case'
+    prepare_case(case, dict(nodes=128))
+    cfg = dict(hidden_dims=[8], latent_dim=16, component_dim=4,
+               lr_decay_start=1, lr_decay_end=6, lr_final_ratio=.01, dual_lr_final_ratio=.01)
+    train(case, tmp_path/'whole', method_name='local_complementarity', method_config=cfg,
+          steps=6, batch_size=32, sampling='stratified')
+    train(case, tmp_path/'split', method_name='local_complementarity', method_config=cfg,
+          steps=3, batch_size=32, sampling='stratified')
+    resume_run(tmp_path/'split', steps=6)
+    a = torch.load(tmp_path/'whole/checkpoint.pt', weights_only=False)['method']
+    b = torch.load(tmp_path/'split/checkpoint.pt', weights_only=False)['method']
+    for key in a['networks']:
+        torch.testing.assert_close(a['networks'][key], b['networks'][key], rtol=0, atol=0)
+    assert b['optimizers']['distance']['param_groups'][0]['lr'] == pytest.approx(3e-6)
+    assert b['optimizers']['flow']['param_groups'][0]['lr'] == pytest.approx(3e-6)
+    assert b['optimizers']['dual']['param_groups'][0]['lr'] == pytest.approx(3e-5)

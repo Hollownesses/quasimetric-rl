@@ -51,6 +51,18 @@ $SUITE_PY -m experiments.neural_baseline_repair.qualify \
 
 该脚本同时归档当时的 `source/mechanism_suite/*.py`。后续修改实现后，应在归档的 `source` 目录使用同一依赖环境运行评价命令，以匹配 checkpoint 的源码哈希；不修改旧 checkpoint 的版本记录来绕过检查。
 
+## 新方法的优化器与预算
+
+局部互补方法现已支持相同的 `lr_decay_start/end`、`lr_final_ratio` 和 `dual_lr_final_ratio`。距离与流网络一起按 primal 比例衰减，乘子网络按 dual 比例衰减；每次更新记录实际学习率。新方法不执行 QRL 的输出可行化，也没有硬平方风险预算。
+
+可选 `saddle_optimizer="extraadam"`、`saddle_beta1=0.0` 使用两次梯度的预测—校正更新：两次 Adam 矩更新均保留，校正增量施加到本轮原参数。一个参数更新计为 `steps=1`、`gradient_evaluations=2`；两个梯度使用同一批数据，所以抽样计数只增加一次。独立 NumPy 鞍点检查和断点恢复测试覆盖了这些语义。
+
+矩阵方法条目可提供 `training` 覆盖，例如 `{ "steps": 7500 }`，在 QRL 使用 15,000 次更新时使 ExtraAdam 同样使用 15,000 次联合梯度计算。该比较不等于相同 FLOPs：新方法还计算额外网络，报告必须同时保留更新次数、梯度次数、抽样与参数量。
+
+新方法的本轮开发与配对比较协议见 [实验协议](../results/neural_local_optimization_20261119/PROTOCOL.md)，冻结运行配置见 [local_comparison.json](../configs/mechanism_suite/local_comparison.json)。优化配置需要用真实策略纠错和完整执行验证，不能只凭 H 降低选出“有效”方法；完整 S/R/D/P/H 一并保留。
+
+已完成的 [对比报告](../results/neural_local_optimization_20261119/report.md) 显示：选定诊断配置在五个配对种子上均能完整执行，但纠错为 0/5，相对紧预算 QRL 新增错误为 5/5。四个开发优化配置全部保留。这是当前神经求解器与预算下的负结果，不能把该配置写成已验证有效的新方法。
+
 ## 单个任务、方法与独立评价
 
 ```sh

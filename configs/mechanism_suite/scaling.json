@@ -1,5 +1,5 @@
 {
-  "description": "Fixed-budget scaling template; mechanism strength is recalculated, not held constant; uses the 256-state baseline optimization profile; other graphs/scales remain unqualified",
+  "description": "Fixed-budget scaling template; mechanism strength is recalculated, not held constant; uses the 256-state baseline optimization profile; other graphs/scales remain unqualified; local optimizer is an unqualified diagnostic candidate, not an established improvement",
   "tasks": {
     "nodes": [
       128,
@@ -63,7 +63,13 @@
     {
       "label": "local_complementarity",
       "name": "local_complementarity",
-      "config": {}
+      "config": {
+        "dual_lr": 0.0003,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
     }
   ]
 }
