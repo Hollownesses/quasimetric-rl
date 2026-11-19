@@ -1,0 +1,13 @@
+{
+  "description": "256-node end-to-end integration check, not an efficacy experiment",
+  "tasks": {"nodes": [256], "families": ["two_route"], "arms": ["cheap", "balanced", "expensive"], "seeds": [0]},
+  "train_seeds": [2001],
+  "sampler_seed": 3001,
+  "training": {"steps": 128, "batch_size": 256, "checkpoint_every": 64, "wall_seconds": 60, "threads": 1},
+  "matrix_wall_seconds": 600,
+  "methods": [
+    {"label": "qrl", "name": "qrl", "config": {"risk_budget": 0.05}},
+    {"label": "qrl_tight", "name": "qrl", "config": {"risk_budget": 0.0001}},
+    {"label": "local_complementarity", "name": "local_complementarity", "config": {}}
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "description": "Development matrix; tuning and feasibility only, not a frozen publication protocol; uses the 256-state baseline optimization profile; other graphs/scales remain unqualified",
+  "tasks": {
+    "nodes": [
+      256
+    ],
+    "families": [
+      "two_route",
+      "shared_suffix"
+    ],
+    "arms": [
+      "cheap",
+      "balanced",
+      "expensive"
+    ],
+    "seeds": [
+      1
+    ]
+  },
+  "train_seeds": [
+    2001,
+    2002,
+    2003
+  ],
+  "sampler_seed": 3001,
+  "training": {
+    "steps": 15000,
+    "batch_size": 512,
+    "checkpoint_every": 1000,
+    "wall_seconds": 600,
+    "threads": 1,
+    "sampling": "stratified"
+  },
+  "matrix_wall_seconds": 7200,
+  "methods": [
+    {
+      "label": "qrl",
+      "name": "qrl",
+      "config": {
+        "risk_budget": 0.05,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "feasible_output": true,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    },
+    {
+      "label": "qrl_tight",
+      "name": "qrl",
+      "config": {
+        "risk_budget": 0.0001,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "feasible_output": true,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    },
+    {
+      "label": "local_complementarity",
+      "name": "local_complementarity",
+      "config": {}
+    }
+  ]
+}

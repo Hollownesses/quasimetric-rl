@@ -1,0 +1,122 @@
+"""Post-training assessment. This module is never imported by algorithm updates."""
+from pathlib import Path
+
+import numpy as np
+
+from .evaluation import evaluate_policy, decision_metrics
+from .io import read_json
+from .references import reference, shortest_to_goal
+
+
+def assess(method, data, task_dir):
+    root = Path(task_dir) / "evaluation"
+    protocol = read_json(root / "protocol.json")
+    structure = read_json(root / "structure.json")
+    references = read_json(root / "references.json")
+    # The first prepared budget is the common baseline stratum, also for methods without a budget.
+    primary_reference = next(iter(references.values()))
+    goal_index = protocol["goal_index"]
+    goal = int(data.goals[goal_index])
+    truth = shortest_to_goal(data, goal)
+    pi = method.export_policy(data, goal_index)
+    probe_mu = np.zeros(data.n)
+    for probe in protocol["probes"]:
+        probe_mu[probe["state"]] += probe["weight"]
+    probe_mu /= probe_mu.sum()
+    execution = evaluate_policy(data, pi, goal, probe_mu, protocol["horizon"])
+    probes = [dict(state=probe["state"], weight=probe["weight"],
+                   **decision_metrics(data, pi, truth, probe["state"], protocol["tie_tolerance"],
+                                      protocol["corrected_bad_probability"])) for probe in protocol["probes"]]
+    optimal_cost = float(probe_mu @ truth)
+    execution["optimal_cost"] = optimal_cost
+    execution["regret"] = None if execution["expected_cost"] is None else execution["expected_cost"] - optimal_cost
+    result = dict(evaluated_steps=method.steps, primary_reference=primary_reference, probes=probes, execution=execution,
+                  information="logged-successor native policy; no extra actor or learned dynamics",
+                  attribution="reference labels are not a certificate of neural optimization or causal attribution",
+                  diagnostics={})
+    if hasattr(method, "optimization_diagnostics"):
+        result["optimization"] = method.optimization_diagnostics()
+    nonterminal = np.arange(data.n) != goal
+    result["secondary"] = dict(uniform_source_success=float(execution["hitting_probability"][nonterminal].mean()),
+                               uniform_source_cost=float(execution["state_cost"][nonterminal].mean())
+                               if np.all(execution["proper_states"][nonterminal]) else None)
+    capabilities = set(method.capabilities())
+    if "distance" not in capabilities:
+        result["diagnostics"]["distance"] = dict(available=False, reason="method has no distance capability")
+        return result
+    values = method.distance(data.observations, data.observations[goal])
+    local_distances = method.distance(data.observations[data.src], data.observations[data.dst])
+    violation = np.maximum(local_distances - data.costs, 0.)
+    risk = float(data.p_risk @ violation ** 2)
+    ea, eb = structure["probe_edges"]
+    margin = float(data.costs[eb] + values[data.dst[eb]] - data.costs[ea] - values[data.dst[ea]])
+    distance_info = dict(available=True, risk=risk, margin=margin,
+                         strict_wrong=margin < -protocol["tie_tolerance"],
+                         mean_absolute_error=float(np.mean(abs(values - truth))),
+                         max_violation=float(violation.max()),
+                         violation_fraction=float(np.mean(violation > 0)),
+                         goal_values=values, edge_distances=local_distances)
+    output_scale = result.get("optimization", {}).get("output_scale", 1.)
+    distance_info["raw_margin"] = float(data.costs[eb] + values[data.dst[eb]] / output_scale -
+                                       data.costs[ea] - values[data.dst[ea]] / output_scale)
+    reference_spec = method.reference_spec() if hasattr(method, "reference_spec") else None
+    if reference_spec is not None:
+        if reference_spec["push"] != "linear":
+            raise ValueError("v1 references certify linear push only")
+        budget = reference_spec["risk_budget"]
+        own_reference = references.get(str(float(budget)))
+        if own_reference is None:
+            own_reference = reference(data, structure, budget)
+        push = float(data.mu[goal_index] @ values)
+        distance_info.update(method_reference=own_reference, push=push,
+                             risk_within_budget=risk <= budget,
+                             risk_within_numerical_tolerance=risk <= budget + max(1e-8, budget * 1e-3),
+                             objective_gap_to_full_class_reference=own_reference["dual_upper"] - push if risk <= budget else None,
+                             margin_matches_reference=bool(np.sign(margin) == np.sign(own_reference["margin"])))
+    flow_spec = method.flow_diagnostic_spec() if hasattr(method, "flow_diagnostic_spec") else None
+    if flow_spec is not None and flow_spec["objective"] == "local_complementarity":
+        w, u = method.auxiliaries(data, goal_index)
+        nu = data.p_log * data.goal_mass[goal_index]
+        flow = nu * w
+        residual = data.mu[goal_index] - (np.bincount(data.src, weights=flow, minlength=data.n) -
+                                        np.bincount(data.dst, weights=flow, minlength=data.n))
+        residual[goal] = 0
+        deficit = np.maximum(residual, 0.)
+        A = data.costs + values[data.dst] - values[data.src]
+        S = float(flow @ np.maximum(A, 0.))
+        D = float(deficit.sum())
+        P = S + flow_spec["risk_weight"] * risk + flow_spec["rho"] * D
+        H = S + flow_spec["risk_weight"] * risk + float(residual @ u)
+        incoming = (data.src != goal) & (data.dst == goal)
+        terminal_mass = float(nu[incoming].sum())
+        active = data.src != goal
+        states = np.arange(data.n) != goal
+        internal = active & (data.dst != goal)
+        training_mass = float(data.mu[goal_index].sum())
+        training_execution = evaluate_policy(data, pi, goal, data.mu[goal_index] / training_mass, protocol["horizon"])
+        actual = training_execution["executed_flow"]
+        if actual is not None:
+            actual = actual * training_mass
+        result["diagnostics"]["flow"] = dict(
+            available=True, S=S, R=risk, D=D, P=P, H=H, inner_gap=P-H,
+            absorption=float(flow[incoming].sum()), injection=float(data.mu[goal_index].sum()),
+            total_flow=float(flow.sum()), density_quantiles=np.quantile(w[active], [0, .5, .9, .99, 1]),
+            terminal_reference_mass=terminal_mass,
+            necessary_max_density=float(data.mu[goal_index].sum() / terminal_mass) if terminal_mass else None,
+            ess_fraction=float((nu @ w) ** 2 / (nu @ w ** 2)) if np.any(w) else 0.,
+            dual_mean=float(u[states].mean()), dual_std=float(u[states].std()),
+            dual_saturated_fraction=float(np.mean(u[states] >= .99 * flow_spec["rho"])),
+            internal_potential_difference=float(np.mean(abs(u[data.dst[internal]] - u[data.src[internal]]))),
+            internal_shrink_fraction=float(np.mean((np.maximum(A, 0.) + u[data.dst] - u[data.src])[internal] > 0)),
+            candidate_vs_training_execution_l1=float(np.sum(abs(flow - actual))) if actual is not None else None,
+            comparison_note="both flows use mu_train; superflow can exceed execution, so equality is not required",
+            candidate_flow=flow, density=w, potentials=u, positive_deficit=deficit)
+    else:
+        result["diagnostics"]["flow"] = dict(available=False, reason="no supported flow diagnostic specification")
+    result["diagnostics"]["distance"] = distance_info
+    result["neural_baseline_evidence"] = dict(
+        reference_active=primary_reference["mechanism"] == "active",
+        observed_distance_reversal=bool(distance_info["strict_wrong"]),
+        risk_feasibility=distance_info.get("risk_within_budget"),
+        limit="matching signs alone do not exclude representation or optimization error; inspect paired interventions and objective gap")
+    return result

@@ -1,0 +1,8 @@
+# Standalone suite; does not require the repository's old Gym/D4RL/MuJoCo stack.
+numpy>=1.26,<3
+scipy>=1.11,<2
+torch>=2.6,<3
+# Match the clean upstream checkout used by the verified local installation.
+torchqmet @ git+https://github.com/quasimetric-learning/torch-quasimetric.git@43687c5a1d7567fe84874c9993bf0f94318b25ff
+matplotlib>=3.7,<4
+pytest>=8,<9

@@ -1,0 +1,60 @@
+{
+  "description": "Same unchanged 256-state graph; fixed 15000 updates; synchronized primal/dual decay. All previous qualification seeds retained, plus fresh seeds 2006/2007. No oracle labels or checkpoint selection.",
+  "tasks": {
+    "nodes": [
+      256
+    ],
+    "families": [
+      "two_route"
+    ],
+    "arms": [
+      "cheap"
+    ],
+    "seeds": [
+      0
+    ]
+  },
+  "train_seeds": [
+    2001,
+    2004,
+    2005,
+    2006,
+    2007
+  ],
+  "sampler_seed": 3001,
+  "training": {
+    "steps": 15000,
+    "batch_size": 512,
+    "checkpoint_every": 1000,
+    "wall_seconds": 240,
+    "threads": 1,
+    "sampling": "stratified"
+  },
+  "matrix_wall_seconds": 1500,
+  "methods": [
+    {
+      "label": "qrl",
+      "name": "qrl",
+      "config": {
+        "risk_budget": 0.05,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "feasible_output": true,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    },
+    {
+      "label": "qrl_tight",
+      "name": "qrl",
+      "config": {
+        "risk_budget": 0.0001,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "feasible_output": true,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    }
+  ]
+}
