@@ -1,0 +1,175 @@
+{
+  "baseline": "/Users/z./Documents/博士/本科毕设/quasimetric-rl-mechanism-diagnostics/results/neural_calibrated_max_20261119",
+  "source_hashes": {
+    "config.json": "ca11f2d3fa53c7e04934d1c242d15bd97a4fcd09ab3a8f653953b633c6ff29d9",
+    "started.json": "2515483f329acb254cfc1c0d5a3ba4b6ba088f04e9d3b79894b4f02729c014ed",
+    "completed.json": "f7a2393b611789ff6e877d2746d0ed6b516fe099cae6e2cf874316e65bfc3435",
+    "max_u_heavy/endpoint.pt": "2ed658478e27998e8abf9bfa0901f8e1c2bdd999e1e16fc823b1b4319a3e96e8",
+    "max_u_heavy/trace.npz": "7e0a01de9332dec46e77c50e4823aca54c527261e59f3e792b299ed5251155da",
+    "max_v_heavy/endpoint.pt": "3d934d36121ab2e1bb46d016b2a4700ff0707659d6fc9ef5190209a494a36d85",
+    "max_v_heavy/trace.npz": "c2a5426ae76cf7e81a05b69e394d9c72c30f8fb8d947e4c85128cafc676881ec"
+  },
+  "config": {
+    "nodes": [
+      "s",
+      "a",
+      "u",
+      "b",
+      "v",
+      "g"
+    ],
+    "observations": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0
+      ],
+      [
+        2.0,
+        1.0
+      ],
+      [
+        1.0,
+        -1.0
+      ],
+      [
+        2.0,
+        -1.0
+      ],
+      [
+        3.0,
+        0.0
+      ]
+    ],
+    "src": [
+      0,
+      1,
+      2,
+      0,
+      3,
+      4,
+      5
+    ],
+    "dst": [
+      1,
+      2,
+      5,
+      3,
+      4,
+      5,
+      0
+    ],
+    "costs": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.25,
+      1.0
+    ],
+    "edge_probability": [
+      0.14285714285714285,
+      0.14285714285714285,
+      0.14285714285714285,
+      0.14285714285714285,
+      0.14285714285714285,
+      0.14285714285714285,
+      0.14285714285714285
+    ],
+    "query_sources": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "goal": 5,
+    "queries": {
+      "u_heavy": [
+        0.05,
+        0.01,
+        0.92,
+        0.01,
+        0.01
+      ],
+      "v_heavy": [
+        0.05,
+        0.01,
+        0.01,
+        0.01,
+        0.92
+      ]
+    },
+    "groups": [
+      [
+        "mean_u_heavy",
+        "mean",
+        "u_heavy"
+      ],
+      [
+        "mean_v_heavy",
+        "mean",
+        "v_heavy"
+      ],
+      [
+        "max_u_heavy",
+        "max",
+        "u_heavy"
+      ],
+      [
+        "max_v_heavy",
+        "max",
+        "v_heavy"
+      ]
+    ],
+    "widths": [
+      2,
+      128,
+      128,
+      64
+    ],
+    "activation": "ReLU after each hidden layer; linear output",
+    "distance": "relu(amax_j(f_j(x)-f_j(y)))",
+    "max_subgradient": "torch.amax: equal shares at exact ties",
+    "penalty": 5.0,
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "epsilon": 1e-08,
+    "weight_decay": 0.0,
+    "updates": 10000,
+    "seed": 0,
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 1,
+    "checkpoint_selection": "fixed endpoint after 10000 updates",
+    "oracle_in_training": false
+  },
+  "queries": [
+    "u_heavy",
+    "v_heavy"
+  ],
+  "arms": [
+    "fixed",
+    "decay"
+  ],
+  "initial_step": 10000,
+  "additional_updates_per_arm": 10000,
+  "ramp_steps": 8000,
+  "final_rate": 1e-05,
+  "decay": "cosine from 1e-3 to 1e-5 over 8000 updates, then hold for 2000 updates",
+  "torch_version": "2.8.0",
+  "numpy_version": "2.0.2",
+  "primary_error_tolerance": 0.025,
+  "tail_steps": 1000,
+  "stable_pass": "all final 1000 steps have calibrated max query error < 0.025",
+  "resume_model_and_adam": true,
+  "oracle_in_training": false
+}
