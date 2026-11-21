@@ -170,6 +170,34 @@ class MyMethod:
 
 新增方法应添加自己的更新语义测试；不要改公共真值、主探针、纠错阈值或分母逻辑以适配方法结果。
 
+### 精确最大值插件所需的完整局部支持
+
+插件可选实现 `bind_transition_support(support)`。`create_method` 在构造后、加载 checkpoint 前调用它，只提供全部已记录转移的 `s`、`next_s`、`cost` 特征数组；不提供节点 ID、完整 `mu`、路径、参考流或最优动作。没有该钩子的已有方法保持原来的初始化与批次更新。该接口允许精确最大值、逐约束优化等方法保留自己的训练语义，不能把“完整支持”暗换成随机批次。
+
+可选 `data_access()` 返回累计数据使用计数，runner 将其写入 `run.json`；计数需随 checkpoint 恢复。配对 `transition_samples` 仍表示采样器实际读取的记录数，不代表每条都被方法损失使用。额外完整支持扫描、重复梯度使用、诊断前向和末点扫描应分别披露。公共配对报告会保留这些附加字段。
+
+### 最大相对平方松弛与尺度校正
+
+独立插件 `mechanism_suite.plugins.calibrated_max` 注册方法 `calibrated_max`，使用套件原有 MLP+IQE。其目标为 `-E_mu d + penalty * max_e relu(d(e)/c_e-1)^2`，默认 `penalty=5`。查询沿用原采样器，每次精确评估完整日志支持上的最大值；没有平方风险预算、额外乘子或排序标签。插件配置拒绝无效的 `risk_budget` 等 QRL 专用参数，避免误以为它们改变了新目标。
+
+末点 `finalize` 计算 `alpha=max(1,max_e d(e)/c_e)`，`distance` 返回 `d/alpha`，然后通过现有贪心策略及公共执行评估。校正尺度、Adam 状态、步数、训练计数与距离快照均保存到 checkpoint；恢复训练使用原始距离参数。快照默认每 100 步前向记录一次，最短路、完整查询质量和解析最优值只在训练后的独立评估中使用。
+
+`reference_spec` 的新目标类型 `objective="calibrated_max"` 与原 QRL 预算参照分开处理。结果 `diagnostics.calibrated_max` 包括真实查询平均成本 `C*`、解析最小损失 `-C*-C*²/(4*penalty)`、实际目标差、校正查询最大/加权误差，以及 `delta=alpha*E_mu[D-d/alpha]+penalty*(alpha-alpha*)²` 的误差分解。该参照属于完整准度量类，不假定 IQE 已经达到该最优值。公共距离风险仍计算，但不把新方法标成满足某个 QRL 训练预算。
+
+冻结比较配置为 [calibrated_max_comparison.json](../configs/mechanism_suite/calibrated_max_comparison.json)。运行流程和开发选择协议见 [最大值方法协议](../experiments/suite_calibrated_max/PROTOCOL.md)。配置中的 `plugins` 由矩阵入口自动导入；单运行、恢复和独立评价需显式传入插件：
+
+```sh
+$SUITE_PY -m mechanism_suite run \
+  --config configs/mechanism_suite/calibrated_max_comparison.json \
+  --out results/calibrated_max_matrix_new
+$SUITE_PY -m mechanism_suite evaluate \
+  --plugin mechanism_suite.plugins.calibrated_max \
+  --run results/calibrated_max_matrix_new/runs/two_route_n256_cheap_g0__calibrated_max_s2001 \
+  --out results/calibrated_max_matrix_new/max_recheck.json
+```
+
+上面矩阵命令会从头训练所有方法。若复现本轮“复用已有 15 个对照，只新增最大值训练”的工作流，使用 `experiments.suite_calibrated_max.run` 的 `screen`、`freeze`、`compare` 三个入口。保留旧 checkpoint 的源码和任务哈希，独立复核时使用其原归档实现，不修改旧版本记录来绕过一致性检查。
+
 ## 代码布局
 
 当前首版采用小型平铺模块，避免过早拆分大量目录：

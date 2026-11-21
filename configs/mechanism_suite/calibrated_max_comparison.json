@@ -1,0 +1,86 @@
+{
+  "description": "Frozen calibrated maximum relative slack; same IQE, paired seeds, steps and queries; complete local-support maximum",
+  "tasks": {
+    "nodes": [
+      256
+    ],
+    "families": [
+      "two_route"
+    ],
+    "arms": [
+      "cheap"
+    ],
+    "seeds": [
+      0
+    ]
+  },
+  "train_seeds": [
+    2001,
+    2004,
+    2005,
+    2006,
+    2007
+  ],
+  "sampler_seed": 3001,
+  "training": {
+    "steps": 15000,
+    "batch_size": 512,
+    "checkpoint_every": 1000,
+    "wall_seconds": 300,
+    "threads": 1,
+    "sampling": "stratified"
+  },
+  "matrix_wall_seconds": 1500,
+  "methods": [
+    {
+      "label": "qrl",
+      "name": "qrl",
+      "config": {
+        "risk_budget": 0.05,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "feasible_output": true,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    },
+    {
+      "label": "qrl_tight",
+      "name": "qrl",
+      "config": {
+        "risk_budget": 0.0001,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "feasible_output": true,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    },
+    {
+      "label": "local_complementarity",
+      "name": "local_complementarity",
+      "config": {
+        "dual_lr": 0.0003,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "dual_lr_final_ratio": 0.0033333333333333335
+      }
+    },
+    {
+      "label": "calibrated_max",
+      "name": "calibrated_max",
+      "config": {
+        "lr": 0.001,
+        "lr_decay_start": 5000,
+        "lr_decay_end": 15000,
+        "lr_final_ratio": 0.0033333333333333335,
+        "penalty": 5.0,
+        "trace_every": 100
+      }
+    }
+  ],
+  "plugins": [
+    "mechanism_suite.plugins.calibrated_max"
+  ]
+}

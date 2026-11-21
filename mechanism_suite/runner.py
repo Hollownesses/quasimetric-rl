@@ -160,6 +160,8 @@ def train(task_dir, output, method_name="qrl", method_config=None, steps=1000, b
                   (1024 ** 2 if platform.system() == "Darwin" else 1024),
                   memory_note="process high-water mark, shared by sequential matrix runs; not an isolated per-run peak",
                   checkpoint_sha256=file_hash(output / "checkpoint.pt") if (output / "checkpoint.pt").exists() else None)
+    if hasattr(method, "data_access"):
+        result["data_access"] = method.data_access()
     write_json(output / "run.json", result)
     if status not in ("failed", "interrupted"):
         # Imported only after training; update() has no access to this data or labels.

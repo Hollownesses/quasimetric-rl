@@ -60,7 +60,17 @@ def assess(method, data, task_dir):
     distance_info["raw_margin"] = float(data.costs[eb] + values[data.dst[eb]] / output_scale -
                                        data.costs[ea] - values[data.dst[ea]] / output_scale)
     reference_spec = method.reference_spec() if hasattr(method, "reference_spec") else None
-    if reference_spec is not None:
+    if reference_spec is not None and reference_spec.get("objective") == "calibrated_max":
+        calibrated = calibrated_max_diagnostics(method, data, reference_spec["penalty"])
+        result["diagnostics"]["calibrated_max"] = calibrated
+        distance_info.update(
+            method_reference=dict(objective="calibrated_max", mechanism="no_extra_path_preference",
+                                  optimal_loss=calibrated["optimal_loss"],
+                                  margin=float(data.costs[eb] + truth[data.dst[eb]] - data.costs[ea] - truth[data.dst[ea]])),
+            objective_gap_to_full_class_reference=calibrated["objective_gap"],
+            objective_gap_kind="raw penalized objective; not the calibrated push or a QRL budget",
+        )
+    elif reference_spec is not None:
         if reference_spec["push"] != "linear":
             raise ValueError("v1 references certify linear push only")
         budget = reference_spec["risk_budget"]
@@ -119,4 +129,60 @@ def assess(method, data, task_dir):
         observed_distance_reversal=bool(distance_info["strict_wrong"]),
         risk_feasibility=distance_info.get("risk_within_budget"),
         limit="matching signs alone do not exclude representation or optimization error; inspect paired interventions and objective gap")
+    return result
+
+
+def calibrated_max_diagnostics(method, data, penalty):
+    """Independent reference and exact gap split, never called by update()."""
+    truth = np.asarray([shortest_to_goal(data, int(goal)) for goal in data.goals])
+    covered = data.mu > 0
+    if not np.isfinite(truth[covered]).all():
+        raise ValueError("calibrated maximum reference requires finite covered distances")
+    nominal = float(np.sum(data.mu[covered] * truth[covered]))
+    optimum = nominal + nominal ** 2 / (4 * penalty)
+    optimal_scale = 1 + nominal / (2 * penalty)
+
+    def measure(raw_values, raw_edges):
+        alpha = max(1., float(np.max(raw_edges / data.costs)))
+        calibrated = raw_values / alpha
+        error = truth[covered] - calibrated[covered]
+        push = float(np.sum(data.mu[covered] * raw_values[covered]))
+        loss = -push + penalty * (alpha - 1) ** 2
+        gap = loss + optimum
+        geometry = float(alpha * np.sum(data.mu[covered] * error))
+        radial = penalty * (alpha - optimal_scale) ** 2
+        return dict(alpha=alpha, loss=loss, objective_gap=gap,
+                    relative_objective_gap=gap / optimum, geometry_gap=geometry, scale_gap=radial,
+                    gap_identity_residual=gap - geometry - radial,
+                    query_max_absolute_error=float(np.max(abs(error))),
+                    query_weighted_absolute_error=float(np.sum(data.mu[covered] * abs(error))),
+                    query_weighted_underestimate=float(np.sum(data.mu[covered] * error)))
+
+    scale = method.optimization_diagnostics()["output_scale"]
+    raw_values = np.asarray([method.distance(data.observations, data.observations[g]) / scale for g in data.goals])
+    raw_edges = method.distance(data.observations[data.src], data.observations[data.dst]) / scale
+    measured = measure(raw_values, raw_edges)
+    if not np.isclose(scale * measured["alpha"], 1., atol=1e-10, rtol=1e-10):
+        raise ValueError("calibrated maximum output is not normalized by its full-support scale")
+    result = dict(nominal_query_cost=nominal, optimal_loss=-optimum, optimal_alpha=optimal_scale,
+                  penalty=penalty, **measured,
+                  reference_scope="complete quasimetric class; IQE realizability/global convergence not assumed")
+    if hasattr(method, "optimization_trace"):
+        trace = method.optimization_trace()
+        lookup = {tuple(obs): i for i, obs in enumerate(trace["observations"])}
+        order = [lookup[tuple(obs)] for obs in data.observations]
+        rows = []
+        for record in trace["records"]:
+            goals = {tuple(g): k for k, g in enumerate(record["goals"])}
+            if not all(tuple(data.observations[g]) in goals for g in data.goals):
+                continue  # A sampled multi-goal snapshot may not cover all goals.
+            goal_order = [goals[tuple(data.observations[g])] for g in data.goals]
+            values = np.asarray(record["values"])[goal_order][:, order]
+            rows.append(dict(step=record["step"], **measure(values, np.asarray(record["edge_distances"]))))
+        result["trace"] = rows
+        tail = [r for r in rows if r["step"] >= method.steps - 1000]
+        result["last_1000_snapshot_summary"] = dict(snapshots=len(tail),
+            **{key: dict(min=min(r[key] for r in tail), max=max(r[key] for r in tail),
+                         mean=float(np.mean([r[key] for r in tail])))
+               for key in ("objective_gap", "relative_objective_gap", "query_max_absolute_error", "alpha")}) if tail else {}
     return result

@@ -37,6 +37,8 @@ def collect(root):
         postprocess = run.get("postprocess", {})
         row.update(output_scale=postprocess.get("scale", 1.), raw_risk=postprocess.get("raw_risk"),
                    postprocess_edge_evaluations=postprocess.get("edge_evaluations", 0))
+        if "data_access" in run:
+            row.update(run["data_access"])
         if row["evaluation_status"] == "completed":
             evaluation = read_json(path / "evaluation.json")
             probe = evaluation["probes"][0]
@@ -55,6 +57,11 @@ def collect(root):
                        execution_regret=execution["regret"], expected_cost=execution["expected_cost"],
                        deficit=flow.get("D"), absorption=flow.get("absorption"), penalty=flow.get("P"),
                        current_H=flow.get("H"))
+            maximum = evaluation["diagnostics"].get("calibrated_max")
+            if maximum:
+                row.update({"max_" + key: maximum[key] for key in
+                            ("alpha", "optimal_alpha", "relative_objective_gap", "geometry_gap", "scale_gap",
+                             "query_max_absolute_error", "query_weighted_absolute_error")})
         rows.append(row)
     return rows
 

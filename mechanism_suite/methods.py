@@ -353,4 +353,9 @@ def create_method(name, data, config, seed):
         raise ValueError("unknown method %s; registered: %s" % (name, sorted(REGISTRY)))
     spec = dict(observation_dim=data.observations.shape[1], action_dim=data.actions.shape[1],
                 num_states=data.n, max_cost=float(data.costs.max()))
-    return REGISTRY[name](spec, config, seed)
+    method = REGISTRY[name](spec, config, seed)
+    if hasattr(method, "bind_transition_support"):
+        # Opt-in full local support, without node IDs, query masses or evaluation labels.
+        method.bind_transition_support(dict(s=data.observations[data.src].copy(),
+                                            next_s=data.observations[data.dst].copy(), cost=data.costs.copy()))
+    return method
