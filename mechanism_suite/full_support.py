@@ -30,6 +30,14 @@ class SupportSchedule:
             raise ValueError("trace_every must be a nonnegative integer")
         return self
 
+    def learning_rate(self, step):
+        if not self.lr_decay_end:
+            return self.lr
+        fraction = min(1., max(0., (step - self.lr_decay_start) /
+                               max(1, self.lr_decay_end - self.lr_decay_start - 1)))
+        ratio = self.lr_final_ratio + (1 - self.lr_final_ratio) * (1 + math.cos(math.pi * fraction)) / 2
+        return self.lr * ratio
+
 
 class FullSupportDistance(Method):
     def __init__(self, spec, config, seed):
@@ -85,10 +93,7 @@ class FullSupportDistance(Method):
     def update(self, batch):
         self.output_scale, self.postprocess = 1., {}
         if self.cfg.lr_decay_end:
-            fraction = min(1., max(0., (self.steps - self.cfg.lr_decay_start) /
-                                     max(1, self.cfg.lr_decay_end - self.cfg.lr_decay_start - 1)))
-            ratio = self.cfg.lr_final_ratio + (1 - self.cfg.lr_final_ratio) * (1 + math.cos(math.pi * fraction)) / 2
-            self.optimizers["distance"].param_groups[0]["lr"] = self.cfg.lr * ratio
+            self.optimizers["distance"].param_groups[0]["lr"] = self.cfg.learning_rate(self.steps)
         loss, push, statistic, local = self.objective(batch)
         if self.cfg.trace_every and self.steps % self.cfg.trace_every == 0:
             self._snapshot(np.unique(batch["query_goal"], axis=0), local)

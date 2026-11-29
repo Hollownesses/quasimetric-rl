@@ -364,4 +364,7 @@ def create_method(name, data, config, seed):
                                             next_s=data.observations[data.dst].copy(), cost=data.costs.copy()))
     if hasattr(method, "bind_edge_weights"):
         method.bind_edge_weights(data.p_risk.copy())
+    if hasattr(method, "bind_bellman_support"):
+        method.bind_bellman_support(data.observations[data.src], data.observations[data.dst],
+                                    data.costs.copy(), data.observations[data.goals])
     return method
