@@ -22,7 +22,7 @@ from mechanism_suite.report import collect, paired_summary
 MAXIMUM = "calibrated_max"
 
 
-def reload_endpoints(root, slots, old_slots):
+def reload_endpoints(root, slots, old_slots, *, plugins=(MAXIMUM, METHOD)):
     historical_hashes = read_json(BASELINE.parent / "delivery_manifest.json")["files"]
     checked = []
     with tempfile.TemporaryDirectory() as temporary:
@@ -34,7 +34,7 @@ def reload_endpoints(root, slots, old_slots):
                         assert file_hash(path / key) == historical_hashes[f"comparison/{slot['path']}/{key}"]
                 out = Path(temporary) / (slot["label"] + str(slot["seed"]) + ".json")
                 cmd = [sys.executable, "-m", "mechanism_suite", "evaluate", "--run", str(path), "--out", str(out)]
-                if slot["label"] in (MAXIMUM, METHOD):
+                if slot["label"] in plugins:
                     cmd += ["--plugin", "mechanism_suite.plugins." + slot["label"]]
                 source = BASELINE / slot["source_directory"] if base == BASELINE else root / "source"
                 result = subprocess.run(cmd, cwd=source, capture_output=True, text=True)

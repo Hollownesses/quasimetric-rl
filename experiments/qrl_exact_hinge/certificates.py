@@ -47,11 +47,12 @@ class CertificateGraph:
         return dict(max_query_error=float(error[self.covered].max()),
                     weighted_mae=float(np.sum(self.mu * error)))
 
-    def action(self, values, k, pair):
+    def action(self, values, k, pair, *, tie_tolerance=None):
         a, b = pair
         va, vb = values[k, self.dst[[a, b]]]
         gap = (self.costs[b] + vb) - (self.costs[a] + va)
-        route = "a" if gap > self.tol else "b" if gap < -self.tol else "tie"
+        tol = self.tol if tie_tolerance is None else tie_tolerance
+        route = "a" if gap > tol else "b" if gap < -tol else "tie"
         return dict(d_a=float(va), d_b=float(vb), action_gap=float(gap), route=route)
 
     def audit(self, values, local):

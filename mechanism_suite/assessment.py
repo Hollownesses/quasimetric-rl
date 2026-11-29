@@ -61,13 +61,16 @@ def assess(method, data, task_dir):
                                        data.costs[ea] - values[data.dst[ea]] / output_scale)
     reference_spec = method.reference_spec() if hasattr(method, "reference_spec") else None
     objective = (reference_spec or {}).get("objective")
-    if objective in ("calibrated_max", "feasible_normalization"):
+    if objective in ("calibrated_max", "feasible_normalization", "exact_hinge"):
         if objective == "calibrated_max":
             calibrated = calibrated_max_diagnostics(method, data, reference_spec["penalty"])
             gap_kind = "raw penalized objective; not the calibrated push or a QRL budget"
-        else:
+        elif objective == "feasible_normalization":
             calibrated = feasible_normalization_diagnostics(method, data)
             gap_kind = "complete-class linear push gap after all-edge L2 normalization"
+        else:
+            calibrated = exact_hinge_diagnostics(method, data, reference_spec)
+            gap_kind = "C_star minus the raw exact hinge objective in original cost units"
         result["diagnostics"][objective] = calibrated
         distance_info.update(
             method_reference=dict(objective=objective, mechanism="no_extra_path_preference",
@@ -188,6 +191,26 @@ def feasible_normalization_diagnostics(method, data):
                     query_max_absolute_error=float(np.max(np.abs(error))), query_weighted_absolute_error=mae,
                     gap_identity_residual=gap - mae, max_query_overestimate=float(np.maximum(-error, 0.).max()),
                     max_edge_violation=float(np.maximum(raw_edges / alpha - data.costs, 0.).max()))
+
+    return _measure_normalized_trace(method, data, measure, dict(nominal_query_cost=optimum, optimal_loss=-optimum))
+
+
+def exact_hinge_diagnostics(method, data, spec):
+    truth = np.asarray([shortest_to_goal(data, int(g)) for g in data.goals])
+    covered = data.mu > 0
+    weights = data.mu[covered]
+    optimum = float(weights @ truth[covered])
+
+    def measure(values, local):
+        x = np.maximum(local - data.costs, 0.)
+        total, square = float(x.sum()), float(data.p_risk @ x**2)
+        push = float(weights @ values[covered])
+        score = push - (1. + spec["gamma"]) * total - spec["rho"] * square
+        gap = optimum - score
+        error = np.abs(values[covered] - truth[covered])
+        return dict(alpha=1., push=push, S=total, H_p=square, J_exact=score, loss=-score, objective_gap=gap,
+                    relative_objective_gap=gap / optimum if optimum else 0., query_max_absolute_error=float(error.max()),
+                    query_weighted_absolute_error=float(weights @ error))
 
     return _measure_normalized_trace(method, data, measure, dict(nominal_query_cost=optimum, optimal_loss=-optimum))
 

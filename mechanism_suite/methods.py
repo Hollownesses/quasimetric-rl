@@ -362,4 +362,6 @@ def create_method(name, data, config, seed):
         # Opt-in full local support, without node IDs, query masses or evaluation labels.
         method.bind_transition_support(dict(s=data.observations[data.src].copy(),
                                             next_s=data.observations[data.dst].copy(), cost=data.costs.copy()))
+    if hasattr(method, "bind_edge_weights"):
+        method.bind_edge_weights(data.p_risk.copy())
     return method

@@ -59,10 +59,12 @@ class FullSupportDistance(Method):
             raise RuntimeError("full transition support has not been bound")
         d, support = self.networks["distance"], self.support
         local = d(support["s"], support["next_s"])
-        relative = torch.relu(local / support["cost"] - 1.)
-        statistic = self.relative_statistic(relative)
+        statistic = self.edge_statistic(local, support["cost"])
         push = d(self.tensor(batch["query_s"]), self.tensor(batch["query_goal"])).mean()
         return self.distance_loss(push, statistic), push, statistic, local
+
+    def edge_statistic(self, local, costs):
+        return self.relative_statistic(torch.relu(local / costs - 1.))
 
     @torch.no_grad()
     def _snapshot(self, goals, local):
@@ -106,10 +108,11 @@ class FullSupportDistance(Method):
         self._snapshot(data.observations[data.goals], torch.as_tensor(local))
         self.finalization_edge_evaluations += data.e
         self.output_scale = 1 / alpha
-        self.postprocess = dict(enabled=True, scale=self.output_scale, **normalization,
+        self.postprocess = dict(scale=self.output_scale, **normalization,
             edge_evaluations=data.e, raw_risk=float(data.p_risk @ np.maximum(local - data.costs, 0.) ** 2),
             calibrated_max_edge_violation=float(np.max(local / alpha - data.costs)),
             oracle_labels=False)
+        self.postprocess.setdefault("enabled", True)
         return self.postprocess
 
     def capabilities(self):
