@@ -97,7 +97,8 @@ def local_objective(field, src, dst, costs, sources, goal, weights, aggregation)
     return -push + CONFIG["penalty"] * risk
 
 
-def train_group(name, aggregation, query_name, initial, output, *, objective=None, config=CONFIG):
+def train_group(name, aggregation, query_name, initial, output, *, objective=None, config=CONFIG,
+                after_step=None):
     directory = output / name
     directory.mkdir()
     model = make_model()
@@ -143,6 +144,8 @@ def train_group(name, aggregation, query_name, initial, output, *, objective=Non
         if not np.isfinite(gradient_norms[step]).all():
             raise FloatingPointError(f"Nonfinite gradient in {name}, step {step}")
         optimizer.step()
+        if after_step is not None:
+            after_step()
 
     final_state = {key: tensor.detach().clone() for key, tensor in model.state_dict().items()}
     audit = {

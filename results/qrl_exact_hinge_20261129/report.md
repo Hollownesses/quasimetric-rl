@@ -53,8 +53,12 @@ $d_a,d_b$ 是两条路线第一个后继到目标的交付距离。动作差为 
 | 0.20 | 1.200 | 0.040 | 0.000 | a、b 平局 | 达到边界 |
 | 0.21 | 1.196 | 0.044 | −0.010 | 仅 b | 高于门槛 |
 
-求解使用 SciPy 1.13.1、NumPy 2.0.2 和 FP64；数值检查容差为 $10^{-8}$。从仓库根目录运行以下命令可生成各方法交付的表、两种 LP 解、逐分叉证书与比较表。[求解程序](../../experiments/qrl_exact_hinge/finite.py) · [B2–B5 核验程序](../../experiments/qrl_exact_hinge/certificates.py) · [本地完整核验记录](finite_graph/verification.json)
+求解使用 SciPy 1.13.1、NumPy 2.0.2 和 FP64。数值检查容差为 $10^{-8}$。从仓库根目录运行以下命令可生成各方法交付的表、两种 LP 解、逐分叉证书与比较表。[求解程序](../../experiments/qrl_exact_hinge/finite.py) · [B2–B5 核验程序](../../experiments/qrl_exact_hinge/certificates.py) · [本地完整核验记录](finite_graph/verification.json)
 
 ```sh
 ../quasimetric-rl/.venv/bin/python -m experiments.qrl_exact_hinge.finite --root /private/tmp/qrl-b-finite
 ```
+
+## 六节点神经训练
+
+同一个 seed 0 初态下，B 在 U、V 两种查询重权的第 10,000 步都选择了成本 3 的路线。对应的最大查询误差为 0.066250、0.121495，均高于 0.025。两个末点的边超限总量都为零。[六节点报告、逐组后继距离与训练曲线](six_node_neural/report.md)

@@ -178,6 +178,11 @@ class QRL(Method):
         self.optimizers = dict(distance=torch.optim.Adam(self.networks["distance"].parameters(), lr=self.cfg.lr),
                                lam=torch.optim.Adam(self.networks["lam"].parameters(), lr=self.cfg.dual_lr))
 
+    @staticmethod
+    def saddle_loss(push, risk, lam, budget):
+        # Simultaneous primal descent and multiplier ascent, with detached cross terms.
+        return -push + lam.detach() * risk + lam * (budget - risk.detach())
+
     def update(self, batch):
         self.output_scale = 1.0
         self.postprocess = {}
@@ -195,8 +200,7 @@ class QRL(Method):
         risk = (b["risk_weight"] * F.relu(d(b["s"], b["next_s"]) - b["cost"]).square()).mean()
         push = d(b["query_s"], b["query_goal"]).mean()
         lam = self.networks["lam"]()
-        # Simultaneous primal descent and multiplier ascent, with detached cross terms.
-        loss = -push + lam.detach() * risk + lam * (self.cfg.risk_budget - risk.detach())
+        loss = self.saddle_loss(push, risk, lam, self.cfg.risk_budget)
         self._step(loss)
         with torch.no_grad():
             self.networks["lam"].log_value.clamp_(-20, 20)
