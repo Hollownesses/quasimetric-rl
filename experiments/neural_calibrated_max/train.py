@@ -11,6 +11,7 @@ import shutil
 import sys
 import time
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -96,24 +97,26 @@ def local_objective(field, src, dst, costs, sources, goal, weights, aggregation)
     return -push + CONFIG["penalty"] * risk
 
 
-def train_group(name, aggregation, query_name, initial, output):
+def train_group(name, aggregation, query_name, initial, output, *, objective=None, config=CONFIG):
     directory = output / name
     directory.mkdir()
     model = make_model()
     model.load_state_dict(copy.deepcopy(initial))
     assert state_hash(model.state_dict()) == state_hash(initial)
     model.train()
+    if objective is None:
+        objective = partial(local_objective, aggregation=aggregation)
     optimizer = torch.optim.Adam(
-        model.parameters(), lr=CONFIG["learning_rate"],
-        betas=tuple(CONFIG["betas"]), eps=CONFIG["epsilon"],
-        weight_decay=CONFIG["weight_decay"], foreach=False,
+        model.parameters(), lr=config["learning_rate"],
+        betas=tuple(config["betas"]), eps=config["epsilon"],
+        weight_decay=config["weight_decay"], foreach=False,
     )
-    obs = torch.tensor(CONFIG["observations"], dtype=torch.float32)
-    src, dst = torch.tensor(CONFIG["src"]), torch.tensor(CONFIG["dst"])
-    costs = torch.tensor(CONFIG["costs"], dtype=torch.float32)
-    sources = torch.tensor(CONFIG["query_sources"])
-    weights = torch.tensor(CONFIG["queries"][query_name], dtype=torch.float32)
-    steps = CONFIG["updates"]
+    obs = torch.tensor(config["observations"], dtype=torch.float32)
+    src, dst = torch.tensor(config["src"]), torch.tensor(config["dst"])
+    costs = torch.tensor(config["costs"], dtype=torch.float32)
+    sources = torch.tensor(config["query_sources"])
+    weights = torch.tensor(config["queries"][query_name], dtype=torch.float32)
+    steps = config["updates"]
     fields = np.empty((steps + 1, 6, 6), dtype=np.float32)
     losses = np.empty(steps + 1, dtype=np.float64)
     gradient_norms = np.empty((steps, 6), dtype=np.float64)
@@ -123,8 +126,7 @@ def train_group(name, aggregation, query_name, initial, output):
         optimizer.zero_grad(set_to_none=True)
         embeddings = model(obs)
         field = distance_matrix(embeddings)
-        loss = local_objective(field, src, dst, costs, sources,
-                               CONFIG["goal"], weights, aggregation)
+        loss = objective(field, src, dst, costs, sources, config["goal"], weights)
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Nonfinite objective in {name}, step {step}")
         fields[step] = field.detach().numpy()

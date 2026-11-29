@@ -68,3 +68,7 @@ env PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 \
   ../quasimetric-rl/.venv/bin/python experiments/objective_flow_analysis/feasible_normalization.py \
   /private/tmp/qrl-feasible-normalization-verification.json
 ~~~
+
+## 同一六节点图上的神经训练
+
+使用原最大值实验的共享网络和 seed 0 初态，方案 A 在 U、V 两种查询重权下各训练 10,000 步，两组固定末点都选中成本 3 的最短路。五查询最大距离误差分别为 **0.048443** 和 **0.073675**，均高于原定的 0.025 阈值。相同初态下，旧最大值法对应为 0.040050 和 0.068101。[六节点神经训练报告与训练曲线](six_node_neural/report.md)
