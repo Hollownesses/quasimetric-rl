@@ -36,7 +36,7 @@ def reference(case):
     return shortest_path(graph, directed=True)
 
 
-def optimize(case, penalty, shaped=False):
+def optimize(case, penalty, shaped=False, *, return_field=False):
     """Convex epigraph solve; no value, path or action-order targets."""
     mu = query_matrix(case)
     n = len(mu)
@@ -109,7 +109,7 @@ def optimize(case, penalty, shaped=False):
         result.update(true_gap=float(immediate_gap+truth[b, g]-truth[a, g]),
                       raw_gap=float(immediate_gap+field[b, g]-field[a, g]),
                       calibrated_gap=float(immediate_gap+calibrated[b, g]-calibrated[a, g]))
-    return result
+    return (result, calibrated) if return_field else result
 
 
 def full_pair_case():
