@@ -60,15 +60,21 @@ def assess(method, data, task_dir):
     distance_info["raw_margin"] = float(data.costs[eb] + values[data.dst[eb]] / output_scale -
                                        data.costs[ea] - values[data.dst[ea]] / output_scale)
     reference_spec = method.reference_spec() if hasattr(method, "reference_spec") else None
-    if reference_spec is not None and reference_spec.get("objective") == "calibrated_max":
-        calibrated = calibrated_max_diagnostics(method, data, reference_spec["penalty"])
-        result["diagnostics"]["calibrated_max"] = calibrated
+    objective = (reference_spec or {}).get("objective")
+    if objective in ("calibrated_max", "feasible_normalization"):
+        if objective == "calibrated_max":
+            calibrated = calibrated_max_diagnostics(method, data, reference_spec["penalty"])
+            gap_kind = "raw penalized objective; not the calibrated push or a QRL budget"
+        else:
+            calibrated = feasible_normalization_diagnostics(method, data)
+            gap_kind = "complete-class linear push gap after all-edge L2 normalization"
+        result["diagnostics"][objective] = calibrated
         distance_info.update(
-            method_reference=dict(objective="calibrated_max", mechanism="no_extra_path_preference",
+            method_reference=dict(objective=objective, mechanism="no_extra_path_preference",
                                   optimal_loss=calibrated["optimal_loss"],
                                   margin=float(data.costs[eb] + truth[data.dst[eb]] - data.costs[ea] - truth[data.dst[ea]])),
             objective_gap_to_full_class_reference=calibrated["objective_gap"],
-            objective_gap_kind="raw penalized objective; not the calibrated push or a QRL budget",
+            objective_gap_kind=gap_kind,
         )
     elif reference_spec is not None:
         if reference_spec["push"] != "linear":
@@ -158,14 +164,42 @@ def calibrated_max_diagnostics(method, data, penalty):
                     query_weighted_absolute_error=float(np.sum(data.mu[covered] * abs(error))),
                     query_weighted_underestimate=float(np.sum(data.mu[covered] * error)))
 
+    header = dict(nominal_query_cost=nominal, optimal_loss=-optimum, optimal_alpha=optimal_scale, penalty=penalty)
+    return _measure_normalized_trace(method, data, measure, header)
+
+
+def feasible_normalization_diagnostics(method, data):
+    truth = np.asarray([shortest_to_goal(data, int(goal)) for goal in data.goals])
+    covered = data.mu > 0
+    distances, weights = truth[covered], data.mu[covered]
+    if not np.isfinite(distances).all():
+        raise ValueError("finite distances required on covered queries")
+    optimum = float(weights @ distances)
+
+    def measure(raw_values, raw_edges):
+        alpha = 1. + float(np.linalg.norm(np.maximum(raw_edges / data.costs - 1., 0.)))
+        values = raw_values[covered] / alpha
+        error = distances - values
+        loss = -float(weights @ values)
+        gap = optimum + loss
+        mae = float(weights @ np.abs(error))
+        return dict(alpha=alpha, loss=loss, objective_gap=gap,
+                    relative_objective_gap=gap / optimum if optimum else 0.,
+                    query_max_absolute_error=float(np.max(np.abs(error))), query_weighted_absolute_error=mae,
+                    gap_identity_residual=gap - mae, max_query_overestimate=float(np.maximum(-error, 0.).max()),
+                    max_edge_violation=float(np.maximum(raw_edges / alpha - data.costs, 0.).max()))
+
+    return _measure_normalized_trace(method, data, measure, dict(nominal_query_cost=optimum, optimal_loss=-optimum))
+
+
+def _measure_normalized_trace(method, data, measure, header):
     scale = method.optimization_diagnostics()["output_scale"]
     raw_values = np.asarray([method.distance(data.observations, data.observations[g]) / scale for g in data.goals])
     raw_edges = method.distance(data.observations[data.src], data.observations[data.dst]) / scale
     measured = measure(raw_values, raw_edges)
     if not np.isclose(scale * measured["alpha"], 1., atol=1e-10, rtol=1e-10):
-        raise ValueError("calibrated maximum output is not normalized by its full-support scale")
-    result = dict(nominal_query_cost=nominal, optimal_loss=-optimum, optimal_alpha=optimal_scale,
-                  penalty=penalty, **measured,
+        raise ValueError("distance output does not use its full-support normalization")
+    result = dict(**header, **measured,
                   reference_scope="complete quasimetric class; IQE realizability/global convergence not assumed")
     if hasattr(method, "optimization_trace"):
         trace = method.optimization_trace()
