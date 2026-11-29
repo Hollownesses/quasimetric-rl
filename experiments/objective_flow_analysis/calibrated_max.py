@@ -149,7 +149,7 @@ def error_identity(case):
     return output
 
 
-def run():
+def graph_cases():
     main = diamond([.2, .6, .2], np.full(5, .2), .2)
     unequal = diamond([.2, .6, .2], np.full(5, .2), .5)
     unequal['cost'] = np.array([1., 2., 3., .5, 1.])
@@ -158,8 +158,12 @@ def run():
     src, dst = np.where(~np.eye(4, dtype=bool))
     dense = dict(src=src, dst=dst, cost=costs[src, dst],
                  queries=np.outer([.15, .6, .2, .05], [.1, .1, .1, .7]))
-    cases = dict(diamond=main, six_node=previous_six_node(),
-                 full_pair=full_pair_case(), unequal_first_cost=unequal, dense_cycles=dense)
+    return dict(diamond=main, six_node=previous_six_node(),
+                full_pair=full_pair_case(), unequal_first_cost=unequal, dense_cycles=dense)
+
+
+def run():
+    cases = graph_cases()
     results = {}
     for name, case in cases.items():
         rows = [optimize(case, penalty, shaped) for shaped in (False, True) for penalty in (.1, 1., 10.)]
@@ -172,7 +176,7 @@ def run():
             assert selected['raw_gap'] < 0 and selected['calibrated_gap'] > 0
     return dict(neural_training_updates=0, environment_episodes=0, convex_solves=30,
                 optimizer_uses_shortest_path_targets=False,
-                cases=results, gap_identity=error_identity(main),
+                cases=results, gap_identity=error_identity(cases['diamond']),
                 note='Exact-arithmetic claims are proved separately. Floating-point certificates and recovery errors verify these finite synthetic instances only.')
 
 
