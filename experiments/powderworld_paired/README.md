@@ -1,5 +1,7 @@
 # Powderworld-easy 的 plant 分叉
 
+第二轮的五案例、达预算平方、检查点续训与多种子晋级口径见 [第二轮复跑说明](ROUND2.md)。
+
 在同一张小图上比较四种像素 IQE critic 对路线频率的敏感性、真实动作差和长程距离精度。实验直接调用固定版本 OGBench 的 Powderworld 模拟器、`QRLAgent.create`、`GCIQEValue` 和离散 `QRLAgent.actor_loss`。数据由原生环境逐步重放产生。该轮的配置和八个终点见 [冻结配置](../../results/powderworld_paired_20261205/run_config.json) 和 [结果表](../../results/powderworld_paired_20261205/report.md)。
 
 ## 复跑

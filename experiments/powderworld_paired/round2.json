@@ -1,0 +1,36 @@
+{
+  "round": 2,
+  "base_config": "config.json",
+  "network_seed": 0,
+  "update_execution": "one upstream Adam update per batch",
+  "readout_steps": [768, 2048, 4096],
+  "curve_interval": 128,
+  "continuation": ["A", "B", "budget"],
+  "single_mirror": "a",
+  "promotion_min_layouts": 3,
+  "layouts": {
+    "shifted": {
+      "painted": [[2,3],[2,4]], "fill_a": [2,1], "fill_b": [2,6], "redraw": [2,3],
+      "suffix": [[1,2],[1,5],[3,1],[4,3],[5,5],[6,2]], "expected_long": [21,21,24]
+    },
+    "extended": {
+      "painted": [[4,2],[4,5]], "fill_a": [4,1], "fill_b": [4,6], "redraw": [4,2],
+      "suffix": [[1,1],[6,6],[2,2],[5,5],[1,5],[5,1],[6,2],[2,6]], "expected_long": [27,27,30]
+    },
+    "delayed": {
+      "painted": [[5,2],[5,5]], "fill_a": [5,1], "fill_b": [5,6], "redraw": [5,2], "between": [[3,4]],
+      "suffix": [[1,1],[1,5],[2,2],[4,4],[6,6]], "expected_long": [21,21,24]
+    },
+    "switch_column": {
+      "painted": [[3,2],[3,5]], "fill_a": [3,1], "fill_b": [3,6], "redraw": [3,2],
+      "suffix": [[1,4],[6,1],[5,5],[2,2],[4,4],[6,6]], "redraw_switch_column": true, "expected_long": [21,21,24]
+    }
+  },
+  "play": {
+    "url": "https://rail.eecs.berkeley.edu/datasets/ogbench/powderworld-easy-play-v0.npz",
+    "archive_bytes": 99616620, "tail_bytes": 819200,
+    "tail_sha256": "834a10a3c7846746db4ec042f51a200074cba9fed1bb6c5198d3d3be5634e841",
+    "episodes": {"a": 485, "b": 173, "logged": 358},
+    "logged_coordinates": [[3,6],[3,5],[0,2],[2,2],[1,2],[2,2],[3,4],[3,2],[4,2],[6,7]]
+  }
+}

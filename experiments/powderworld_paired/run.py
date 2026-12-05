@@ -18,21 +18,36 @@ def write_json(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("smoke", "run", "verify"))
-    parser.add_argument("--config", type=Path, default=HERE / "config.json")
+    parser.add_argument("command", choices=("smoke", "run", "report", "verify"))
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--steps", type=int, help="Common update budget for a new main run")
+    parser.add_argument("--phase", choices=("all","initial","continuation"), default="all",
+                        help="Round 2 training stage")
+    parser.add_argument("--play-data", type=Path, help="Official full NPZ or its exact 800 KiB suffix")
+    parser.add_argument("--workers", type=int, default=2, help="Independent round 2 training processes")
+    parser.add_argument("--case", action="append", help="Run a selected round 2 layout from the frozen manifest")
     args = parser.parse_args()
+    round2_directory = (args.out / "round2_manifest.json").is_file()
+    if args.config is None:
+        args.config = HERE / ("round2.json" if round2_directory else "config.json")
     commit = prepare()
+    requested = json.loads(args.config.read_text())
+    if requested.get("design", requested).get("round") == 2:
+        from round2 import run_round2
+        run_round2(args, commit)
+        return
+    if round2_directory:
+        parser.error("This directory belongs to the second round. Use its configuration or a fresh output directory.")
     import jax
     import numpy as np
     from fixture import digest, edge_weights, replay, verify_fixture
     from training import METHODS, endpoint, initialize, schedule, training_weights, tree_digest, update
 
     out = args.out
-    if args.command == "verify":
+    if args.command in ("report", "verify"):
         from evaluate import verify_results
-        verify_results(out)
+        verify_results(out, write_report=args.command == "report")
         return
     out.mkdir(exist_ok=True, parents=True)
     cfg = json.loads(args.config.read_text())

@@ -28,15 +28,25 @@ class Graph:
 
 def replay(cfg, seed):
     """Restart each route at reset. Deduplicate only identical board + cursor states."""
-    names = ("a", "b", "redraw_a", "redraw_b")
     a, b, redraw = [tuple(cfg[key]) for key in ("fill_a", "fill_b", "redraw")]
     if not (a[0] == b[0] == redraw[0] and len({a, b, redraw}) == 3):
         raise ValueError("The three native y actions require a single column and three distinct rows")
     suffix = list(map(tuple, cfg["suffix"]))
     painted = list(map(tuple, cfg["painted"]))
-    if redraw not in painted or set(painted) & {a, b, *suffix} or len({a, b, *suffix}) != 2 + len(suffix):
+    between = list(map(tuple, cfg.get("between", [])))
+    new_cells = [a, b, *between, *suffix]
+    if redraw not in painted or set(painted) & set(new_cells) or len(set(new_cells)) != len(new_cells):
         raise ValueError("Expected two new fills, distinct suffix cells and a previously painted redraw")
-    sequences = ([a, b], [b, a], [redraw, a, b], [redraw, b, a])
+    first = [a, *between, b, *suffix]
+    second = [b, *between, a, *suffix]
+    routes = dict(a=first, b=second, redraw_a=[redraw, *first], redraw_b=[redraw, *second])
+    if cfg.get("redraw_switch_column"):
+        routes["switch_column"] = [redraw, suffix[0], a, b, *suffix[1:]]
+    return collect_routes(cfg, seed, routes, "a")
+
+
+def collect_routes(cfg, seed, routes, goal_route):
+    painted = list(map(tuple, cfg["painted"]))
     ids, pixels, worlds, cursors, cell_sets = {}, [], [], [], []
     traces, edge_set = {}, set()
 
@@ -54,15 +64,17 @@ def replay(cfg, seed):
         pixels.append(ob.copy())
         worlds.append(world_id)
         cursors.append(cursor)
-        # Evaluation metadata only. Every diagnostic cell is a complete 4x4 plant block.
+        # Boundary brush cells include immutable wall pixels.
         plant = state.pw.get_bool(state._world, "plant")[0, 0]
         blocks = plant.reshape(8, 4, 8, 4).sum(axis=(1, 3))
-        if not np.isin(blocks, (0, 16)).all():
+        wall = state.pw.get_bool(state._world, "wall")[0, 0]
+        capacity = (~wall).reshape(8, 4, 8, 4).sum(axis=(1, 3))
+        if np.any((blocks != 0) & (blocks != capacity)):
             raise ValueError("Partial plant block in diagnostic world")
         cell_sets.append(frozenset((int(x), int(y)) for y, x in np.argwhere(blocks)))
         return idx
 
-    for name, first in zip(names, sequences):
+    for name, route in routes.items():
         np.random.seed(seed)  # Official PWSim draws from NumPy's global RNG.
         env = gym.make(cfg["env_id"], mode="data_collection")
         try:
@@ -83,7 +95,7 @@ def replay(cfg, seed):
                 for _, ob in stroke(xy):
                     pass
             nodes, actions = [record(env, ob)], []
-            for xy in [*first, *suffix]:
+            for xy in route:
                 for action, ob in stroke(xy):
                     nxt = record(env, ob)
                     actions.append(action)
@@ -111,7 +123,7 @@ def replay(cfg, seed):
     reach[edges[:, 0], edges[:, 2]] = True
     for k in range(len(reach)):
         reach |= reach[:, k, None] & reach[None, k, :]
-    final = traces["a"]["nodes"][-1]
+    final = traces[goal_route]["nodes"][-1]
     graph = Graph(np.stack(pixels), edges, groups, reach, final)
     meta = dict(traces=traces, action_count=action_count, worlds=worlds, cursors=cursors, cells=cell_sets)
     return graph, meta
@@ -152,11 +164,16 @@ def verify_fixture(graph, meta, cfg):
     actions = [paths[k]["actions"][2] for k in ("a", "b", "redraw_a")]
     successors = [nodes[k][3] for k in ("a", "b", "redraw_a")]
     r = successors[2]
+    merge = 3 * (2 + len(cfg.get("between", [])))
     if not (all(p[:3] == nodes["a"][:3] for p in nodes.values()) and len(set(actions)) == 3
             and len(set(successors)) == 3 and r == nodes["a"][0] and nodes["redraw_b"][3] == r
-            and nodes["a"][6:] == nodes["b"][6:] and nodes["redraw_a"][3:] == nodes["a"]
+            and nodes["a"][merge:] == nodes["b"][merge:] and nodes["redraw_a"][3:] == nodes["a"]
             and nodes["redraw_b"][3:] == nodes["b"]):
         raise ValueError("Native successors, redraw loop or merged path disagree")
+    if (set(nodes["a"][3:merge]) & set(nodes["b"][3:merge]) or
+            ("switch_column" in nodes and (start in nodes["switch_column"][3:]
+             or nodes["switch_column"][-1] != graph.final_goal or nodes["switch_column"][3] != r))):
+        raise ValueError("Early route merge or invalid alternate redraw continuation")
     for act, t in zip(actions, successors):
         if [start, act, t] not in graph.edges.tolist():
             raise ValueError("Candidate is missing its native action edge")
@@ -179,7 +196,7 @@ def verify_fixture(graph, meta, cfg):
                 long_pairs.append([s, g, ref])
     goals = {}
     for name, k in cfg["goal_suffix_strokes"].items():
-        goal_index = 6 + 3 * k
+        goal_index = merge + 3 * k
         g = nodes["a"][goal_index]
         costs = lengths[successors, g].tolist()
         missing = [len(cells[g] - cells[s]) for s in successors]
@@ -187,7 +204,7 @@ def verify_fixture(graph, meta, cfg):
         witness = [goal_index - 3, goal_index - 3, goal_index]
         if costs != expected or costs != witness:
             raise ValueError("The three successor costs failed the exact replay and lower-bound check")
-        if name == "long" and costs != [21, 21, 24]:
+        if name == "long" and costs != cfg.get("expected_long", [21, 21, 24]):
             raise ValueError(f"Long fork remaining times are {costs}")
         goals[name] = dict(node=g, remaining=costs, missing_plant_cells=missing,
                            replay_suffix_steps=witness, graph_shortest_steps=costs)

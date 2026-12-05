@@ -35,7 +35,10 @@ def schedule(graph, cfg, steps):
 
 
 def training_weights(graph, cfg, mirror):
-    w = edge_weights(graph, cfg, mirror)
+    return probabilities(graph, edge_weights(graph, cfg, mirror))
+
+
+def probabilities(graph, w):
     src = graph.edges[:, 0]
     outgoing = np.bincount(src, weights=w)
     # The AWR (s,g) marginal stays identical. Only the conditional action
@@ -71,6 +74,33 @@ def edge_l2(x):
     return jnp.where(positive, jnp.sqrt(jnp.where(positive, sq, 1.0)), 0.0)
 
 
+@jax.custom_jvp
+def budget_multiplier(d, p, budget):
+    """Unique positive root. At all-zero edge distances a positive budget is unattainable."""
+    i = jnp.argmax(d)
+    low = 1.0 / d[i]
+    high = (1.0 + jnp.sqrt(budget / p[i])) / d[i]
+
+    def bisect(_, bracket):
+        lo, hi = bracket
+        mid = (lo + hi) * 0.5
+        risk = jnp.dot(p, jax.nn.relu(mid*d - 1)**2)
+        return jnp.where(risk < budget, mid, lo), jnp.where(risk < budget, hi, mid)
+
+    lo, hi = jax.lax.fori_loop(0, 32, bisect, (low, high))
+    return jnp.where(d[i] > 0, (lo + hi) * 0.5, jnp.nan)
+
+
+@budget_multiplier.defjvp
+def budget_multiplier_jvp(primals, tangents):
+    d, p, budget = primals
+    dd, dp, db = tangents
+    s = budget_multiplier(d, p, budget)
+    x = jax.nn.relu(s*d - 1)
+    ds = (db - jnp.dot(dp, x*x) - 2*s*jnp.dot(p*x, dd)) / (2*jnp.dot(p*x, d))
+    return s, ds
+
+
 def critic_objective(method, push, edge_d, p, lam, budget, max_lambda):
     x = jax.nn.relu(edge_d - 1.0)
 
@@ -91,7 +121,11 @@ def critic_objective(method, push, edge_d, p, lam, budget, max_lambda):
     def hinge():
         return -push + 2.0 * jnp.sum(x), 1.0
 
-    return jax.lax.switch(method, [squared, maximum, feasible, hinge])
+    def at_budget():
+        s = budget_multiplier(edge_d, p, budget)
+        return -s*push, 1.0/s
+
+    return jax.lax.switch(method, [squared, maximum, feasible, hinge, at_budget])
 
 
 class DeliveredNetwork:
