@@ -8,6 +8,7 @@ import torch
 
 from experiments.qrl_exact_hinge.balanced.assess import action_scores, write_csv
 from experiments.qrl_exact_hinge.balanced.train import CHEAP, REPO, SEEDS, SOURCE_KEYS, digest_network, execute, get_job
+from experiments.qrl_exact_hinge.successor_weighted.queries import successor_queries
 from mechanism_suite.data import LoggedGraph
 from mechanism_suite.io import file_hash, object_hash, read_json, write_json
 from mechanism_suite.methods import create_method
@@ -25,36 +26,42 @@ METRICS = ("d_short", "d_long", "signed_short_error", "signed_long_error", "gap"
 
 
 class Evaluation:
-    def __init__(self):
-        self.data = LoggedGraph.load(CASE / "train/log.npz")
-        self.original = LoggedGraph.load(SHORT / "cases/mu/train/log.npz")
+    def __init__(self, original_case=SHORT / "cases/mu", weighted_case=None):
+        self.original = LoggedGraph.load(original_case / "train/log.npz")
+        self.data, _, _ = successor_queries(self.original, .5)
+        if weighted_case is not None:
+            saved = LoggedGraph.load(weighted_case / "train/log.npz")
+            for name, value in vars(self.data).items():
+                np.testing.assert_array_equal(getattr(saved, name), value, err_msg=name)
         self.goal, = self.data.goals
         self.truth = shortest_to_goal(self.data, self.goal)
-        structure = read_json(CASE / "evaluation/structure.json")
-        probe = np.asarray(structure["probe_edges"])
+        protocol = read_json(original_case / "evaluation/protocol.json")
+        start, = protocol["probes"]
+        probe = np.flatnonzero(self.data.src == start["state"])
+        if len(probe) != 2 or len(set(self.data.dst[probe])) != 2:
+            raise ValueError("expected two distinct successors at the evaluation source")
         self.edges = probe[np.argsort(self.data.costs[probe] + self.truth[self.data.dst[probe]])]
         self.children = self.data.dst[self.edges]
         self.costs = self.data.costs[self.edges] + self.truth[self.children]
-        self.tol = read_json(CASE / "evaluation/protocol.json")["tie_tolerance"]
+        self.tol = protocol["tie_tolerance"]
         self.covered = self.data.mu[0] > 0.
         self.remaining = self.covered.copy()
         self.remaining[self.children] = False
-        np.testing.assert_array_equal(self.truth[self.children], [30., 32.])
-        np.testing.assert_array_equal(self.costs, [31., 33.])
-        assert self.covered.sum() == 63 and self.remaining.sum() == 61
+        np.testing.assert_array_equal(self.covered, self.original.mu[0] > 0.)
 
     def measure(self, method, seed, values, local, public, scale, budget=None):
         row = action_scores(self.data, values, self.truth, self.edges, self.tol)
         err = abs(values - self.truth)
         risk = float(self.data.p_risk @ np.maximum(local - self.data.costs, 0.) ** 2)
         route_cost = {"short": self.costs[0], "long": self.costs[1], "tie": self.costs.mean()}[row["route"]]
-        assert public["evaluated_steps"] == 15000 and public["execution"]["success_probability"] == 1.
-        diagnostics = public["diagnostics"]["distance"]
-        np.testing.assert_array_equal(values, diagnostics["goal_values"])
-        np.testing.assert_array_equal(local, diagnostics["edge_distances"])
-        np.testing.assert_allclose([risk, row["gap"], route_cost],
-                                   [diagnostics["risk"], diagnostics["margin"], public["execution"]["expected_cost"]],
-                                   atol=1e-10, rtol=0.)
+        if public is not None:
+            assert public["evaluated_steps"] == 15000 and public["execution"]["success_probability"] == 1.
+            diagnostics = public["diagnostics"]["distance"]
+            np.testing.assert_array_equal(values, diagnostics["goal_values"])
+            np.testing.assert_array_equal(local, diagnostics["edge_distances"])
+            np.testing.assert_allclose([risk, row["gap"], route_cost],
+                                       [diagnostics["risk"], diagnostics["margin"], public["execution"]["expected_cost"]],
+                                       atol=1e-10, rtol=0.)
         return dict(method=method, seed=seed, step=15000, **row, route_cost=route_cost,
                     mu_mae=float(self.original.mu[0] @ err), nu_mae=float(self.data.mu[0] @ err),
                     max_query_error=err[self.covered].max(), remaining_mae=err[self.remaining].mean(),
@@ -86,7 +93,7 @@ def evaluate_qrl(root, job):
     assert sampler["edge_hash"] == record["edge_hash"] and sampler["query_hash"] == record["query_hash"]
     initial = read_json(root / "initial" / (path.name + ".json"))
     assert initial["step"] == 0 and initial["empty_adam"] and initial["distance_sha256"] == job["distance_init"]
-    evaluation = Evaluation()
+    evaluation = Evaluation(weighted_case=CASE)
     data = evaluation.data
     learner = create_method("qrl", data, job["config"], job["seed"])
     assert digest_network(learner.networks) == initial["network_sha256"]
@@ -180,7 +187,7 @@ def run(root, workers):
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(lambda j: execute(root, "qrl_assess", j, package=PACKAGE), plan["jobs"]))
 
-    evaluation = Evaluation()
+    evaluation = Evaluation(weighted_case=CASE)
     streams = replay_queries({"mu": evaluation.original.mu, "nu": evaluation.data.mu}, plan["sampler_seed"], 15000, 512)
     endpoints, controls = archive_b(evaluation, read_json(SHORT / "plan.json"), streams)
     checks = []
