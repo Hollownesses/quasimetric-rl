@@ -46,14 +46,15 @@ def comparison_case(cheap, balanced, structure):
                 successors=children, successor_mass=base)
 
 
-def archived_jobs():
+def archived_jobs(labels=LABELS):
     checks = read_json(CHEAP / "verification.json")
     digests = {(r["method"], r["seed"]): r["checkpoint_sha256"] for r in checks["checkpoints"] if r["identical"]}
-    slots = {(r["label"], r["seed"]): archive / r["path"] for archive in (CHEAP, QRL)
-             for r in read_json(archive / "matrix.json")["runs"] if r["label"] in LABELS}
+    archives = (CHEAP, QRL) if any(label.startswith("qrl") for label in labels) else (CHEAP,)
+    slots = {(r["label"], r["seed"]): archive / r["path"] for archive in archives
+             for r in read_json(archive / "matrix.json")["runs"] if r["label"] in labels}
     jobs = []
     for seed in SEEDS:
-        for label in LABELS:
+        for label in labels:
             old = slots[label, seed] / "checkpoint.pt"
             digest = file_hash(old)
             assert digest == digests[label, seed]
@@ -137,7 +138,7 @@ def worker(root, job, plan):
     if job["method"] == "exact_hinge":
         from mechanism_suite.plugins import exact_hinge  # register the archived plugin
 
-    path, case = root / job["path"], root / "case"
+    path, case = root / job["path"], root / job.get("case", "case")
     assert Path(runner.__file__).resolve().parents[1] == root / "sources" / job["method"]
     old = torch.load(REPO / job["old_path"] / "checkpoint.pt", map_location="cpu", weights_only=False)["metadata"]
     settings = plan["training"]

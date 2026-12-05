@@ -50,7 +50,14 @@ def assess(method, data, task_dir):
     risk = float(data.p_risk @ violation ** 2)
     ea, eb = structure["probe_edges"]
     margin = float(data.costs[eb] + values[data.dst[eb]] - data.costs[ea] - values[data.dst[ea]])
+    probe_successors = [
+        dict(edge=int(edge), state=int(data.dst[edge]), true_distance=float(truth[data.dst[edge]]),
+             estimate=float(values[data.dst[edge]]))
+        for edge in (ea, eb)
+    ]
     distance_info = dict(available=True, risk=risk, margin=margin,
+                         positive_query_count=int(np.count_nonzero(data.mu[goal_index])),
+                         probe_successors=probe_successors,
                          strict_wrong=margin < -protocol["tie_tolerance"],
                          mean_absolute_error=float(np.mean(abs(values - truth))),
                          max_violation=float(violation.max()),

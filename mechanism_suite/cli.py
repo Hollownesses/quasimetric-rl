@@ -99,13 +99,14 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     prepare = sub.add_parser("prepare", help="generate logs and an independent full-graph mechanism reference")
     prepare.add_argument("--out", type=Path, required=True)
-    prepare.add_argument("--nodes", type=int, default=256)
-    prepare.add_argument("--family", choices=FAMILIES, default="two_route")
-    prepare.add_argument("--arm", choices=ARMS, default="cheap")
-    prepare.add_argument("--task-seed", type=int, default=0)
-    prepare.add_argument("--gap", type=int, default=2)
+    prepare.add_argument("--task-config", type=Path, help="generator JSON with optional command-line graph overrides")
+    prepare.add_argument("--nodes", type=int)
+    prepare.add_argument("--family", choices=FAMILIES)
+    prepare.add_argument("--arm", choices=ARMS)
+    prepare.add_argument("--task-seed", dest="seed", type=int)
+    prepare.add_argument("--gap", type=int)
     prepare.add_argument("--risk-budgets", type=float, nargs="+", default=[.05, .0001])
-    prepare.add_argument("--risk-frequency-ratio", type=float, default=1.)
+    prepare.add_argument("--risk-frequency-ratio", type=float)
     training = sub.add_parser("train", help="bounded from-scratch training, followed by independent evaluation")
     training.add_argument("--task", type=Path, required=True)
     training.add_argument("--out", type=Path, required=True)
@@ -143,8 +144,10 @@ def main(argv=None):
     for plugin in getattr(args, "plugin", []):
         importlib.import_module(plugin)
     if args.command == "prepare":
-        result = prepare_case(args.out, dict(nodes=args.nodes, family=args.family, arm=args.arm,
-                              seed=args.task_seed, gap=args.gap, risk_frequency_ratio=args.risk_frequency_ratio), args.risk_budgets)
+        defaults = dict(nodes=256, family="two_route", arm="cheap", seed=0, gap=2, risk_frequency_ratio=1.)
+        task = read_json(args.task_config) if args.task_config else defaults.copy()
+        task.update({k: getattr(args, k) for k in defaults if getattr(args, k) is not None})
+        result = prepare_case(args.out, task, args.risk_budgets)
     elif args.command == "train":
         from .runner import train
         result = train(args.task, args.out, args.method, read_json(args.method_config) if args.method_config else {},

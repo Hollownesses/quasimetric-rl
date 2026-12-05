@@ -48,7 +48,7 @@ def replay_queries(measures, sampler_seed, steps, batch_size):
 
 
 class Evaluation:
-    def __init__(self, data, nu):
+    def __init__(self, data, nu, case=BASE / "case"):
         self.data = data
         self.weights = {"mu": data.mu, "nu": nu}
         self.graphs = {k: CertificateGraph(data.src, data.dst, data.costs, data.p_risk, data.goals, w, tol=3e-5)
@@ -59,24 +59,27 @@ class Evaluation:
             np.testing.assert_array_equal(graph.truth[0], self.truth)
         self.covered = data.mu[0] > 0
         np.testing.assert_array_equal(self.covered, nu[0] > 0)
-        assert self.covered.sum() == 255 and data.e == 257
-        structure = read_json(BASE / "case/evaluation/structure.json")
-        edges = np.array(structure["probe_edges"])
+        protocol = read_json(Path(case) / "evaluation/protocol.json")
+        probe, = protocol["probes"]
+        edges = np.flatnonzero(data.src == probe["state"])
+        if len(edges) != 2 or len(set(data.dst[edges])) != 2:
+            raise ValueError("evaluation probe must have two distinct successors")
         costs = data.costs[edges] + self.truth[data.dst[edges]]
         self.edges = edges[np.argsort(costs)]
         self.short, self.long = data.dst[self.edges]
         self.true_gap = float(np.ptp(costs))
-        np.testing.assert_array_equal(self.truth[[self.short, self.long]], [126., 128.])
-        assert self.true_gap == 2. and data.costs[self.edges[0]] == data.costs[self.edges[1]]
-        self.tie_tol = read_json(BASE / "case/evaluation/protocol.json")["tie_tolerance"]
-        self.other = self.covered & (self.truth >= 100.)
-        self.other[[self.short, self.long]] = False
+        if self.true_gap <= 0 or not self.covered[[self.short, self.long]].all():
+            raise ValueError("ranking bounds require distinct route costs and covered successors")
+        self.tie_tol = protocol["tie_tolerance"]
+        self.remaining = self.covered.copy()
+        self.remaining[[self.short, self.long]] = False
+        self.other = self.remaining & (self.truth >= 100.)
         self.other_ids = np.flatnonzero(self.other)
 
     def measure(self, values, local):
         signed = values - self.truth
         errors = abs(signed)
-        gap = float(values[self.long] - values[self.short])
+        gap = float(np.diff(self.data.costs[self.edges] + values[[self.short, self.long]]).item())
         gap_error = abs(gap - self.true_gap)
         total = float(np.maximum(local - self.data.costs, 0.).sum())
         row = dict(d_short=values[self.short], signed_short=signed[self.short], abs_short=errors[self.short],
@@ -84,8 +87,13 @@ class Evaluation:
                    gap=gap, gap_error=gap_error, actual_error_lt_0p2=bool(gap_error < .2),
                    route="short" if gap > self.tie_tol else "long" if gap < -self.tie_tol else "tie",
                    mu_mae=float(self.weights["mu"][0] @ errors), max_query_error=errors[self.covered].max(),
-                   other_long_count=len(self.other_ids), other_long_mae=errors[self.other].mean(),
-                   other_long_max=errors[self.other].max(), other_worst_state=self.other_ids[np.argmax(errors[self.other])],
+                   true_short=self.truth[self.short], true_long=self.truth[self.long], true_gap=self.true_gap,
+                   query_count=int(self.covered.sum()), remaining_count=int(self.remaining.sum()),
+                   remaining_mae=errors[self.remaining].mean() if self.remaining.any() else None,
+                   other_long_count=len(self.other_ids),
+                   other_long_mae=errors[self.other].mean() if self.other_ids.size else None,
+                   other_long_max=errors[self.other].max() if self.other_ids.size else None,
+                   other_worst_state=self.other_ids[np.argmax(errors[self.other])] if self.other_ids.size else None,
                    S=total)
         for k, w in self.weights.items():
             # Evaluate the signed full-support expression directly, independently
@@ -101,47 +109,53 @@ class Evaluation:
 
 
 def score_run(path, arm, seed, data, ev, config, streams, plan, plan_hash):
+    steps, batch = plan["training"]["steps"], plan["training"]["batch_size"]
     record = read_json(path / "run.json")
     checkpoint = path / "checkpoint.pt"
     assert record["status"] == "completed" and record["checkpoint_sha256"] == file_hash(checkpoint)
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     meta, state, sampler = saved["metadata"], saved["method"], saved["sampler"]
-    assert meta["seed"] == seed and meta["method_config"] == config and meta["sampler_seed"] == 3001
-    assert state["steps"] == saved["gradient_evaluations"] == record["steps"] == 15000
-    assert all(int(o["step"]) == 15000 for o in state["optimizers"]["distance"]["state"].values())
+    assert meta["seed"] == seed and meta["method_config"] == config and meta["sampler_seed"] == plan["sampler_seed"]
+    assert state["steps"] == saved["gradient_evaluations"] == record["steps"] == steps
+    assert all(int(o["step"]) == steps for o in state["optimizers"]["distance"]["state"].values())
     assert not state["postprocess"]["enabled"] and state["output_scale"] == 1.
-    assert record["data_access"]["training_constraint_pair_evaluations"] == 15000 * 257
-    assert record["data_access"]["training_query_pair_evaluations"] == sampler["samples"] == 15000 * 512
+    assert record["data_access"]["training_constraint_pair_evaluations"] == steps * data.e
+    assert record["data_access"]["training_query_pair_evaluations"] == sampler["samples"] == steps * batch
     assert sampler["mode"] == "stratified" and sampler["edge_hash"] == record["edge_hash"]
     assert sampler["rng"][2] == streams["rng_state"]
     assert sampler["query_hash"] == record["query_hash"] == streams["mapped_hashes"][arm]
-    if arm == "nu":
+    if "training_query" in meta:
+        assert meta["training_query"] == arm
         assert meta["plan_sha256"] == plan_hash and meta["settings"] == plan["training"]
     else:
-        assert meta["sampling"] == "stratified" and meta["batch_size"] == 512
+        assert meta["sampling"] == "stratified" and meta["batch_size"] == batch
         assert not record["budget_changed"]
 
     model = create_method(METHOD, data, config, seed)
     initial = network_hash(model)
-    if arm == "nu":
+    if "initial_sha256" in meta:
         assert initial == meta["initial_sha256"]
     model.load_state_dict(state)
     values = model.distance(data.observations, data.observations[data.goals[0]])
     local = model.distance(data.observations[data.src], data.observations[data.dst])
-    end = dict(seed=seed, arm=arm, step=15000, **ev.measure(values, local))
+    end = dict(seed=seed, arm=arm, step=steps, **ev.measure(values, local))
     policy = model.export_policy(data)
     expected = {"short": [1., 0.], "long": [0., 1.], "tie": [.5, .5]}
     np.testing.assert_array_equal(policy[ev.edges], expected[end["route"]])
-    if arm == "mu":
-        public = read_json(path / "evaluation.json")["diagnostics"]
+    if "training_query" not in meta:
+        evaluation = read_json(path / "evaluation.json")
+        public = evaluation["diagnostics"]
         np.testing.assert_array_equal(public["distance"]["goal_values"], values)
         np.testing.assert_array_equal(public["distance"]["edge_distances"], local)
-        np.testing.assert_allclose(public[METHOD]["objective_gap"], end["eta_mu"], atol=1e-10, rtol=0.)
+        np.testing.assert_allclose(public[METHOD]["objective_gap"], end["eta_" + arm], atol=1e-10, rtol=0.)
+        assert evaluation["execution"]["success_probability"] == 1.
+        route_cost = policy[ev.edges] @ (data.costs[ev.edges] + ev.truth[data.dst[ev.edges]])
+        np.testing.assert_allclose(evaluation["execution"]["expected_cost"], route_cost, atol=1e-9, rtol=0.)
 
     trace = model.optimization_trace()
     lookup = {tuple(obs): i for i, obs in enumerate(trace["observations"])}
     order = [lookup[tuple(obs)] for obs in data.observations]
-    assert [r["step"] for r in trace["records"]] == list(range(0, 15001, 100))
+    assert [r["step"] for r in trace["records"]] == [*range(0, steps, config["trace_every"]), steps]
     snapshots = []
     for r in trace["records"]:
         np.testing.assert_array_equal(r["goals"], data.observations[data.goals])
@@ -164,26 +178,30 @@ def paired(seed, old, new):
         row[key + "_old"], row[key + "_new"] = old[key], new[key]
     row.update(gap_error_reduction=old["gap_error"] - new["gap_error"], long_abs_error_reduction=old["abs_long"] - new["abs_long"],
                short_abs_error_change=new["abs_short"] - old["abs_short"], shift_long=new["d_long"] - old["d_long"],
-               shift_short=new["d_short"] - old["d_short"], other_mae_change=new["other_long_mae"] - old["other_long_mae"],
-               other_max_change=new["other_long_max"] - old["other_long_max"])
+               shift_short=new["d_short"] - old["d_short"],
+               other_mae_change=new["other_long_mae"] - old["other_long_mae"] if old["other_long_count"] else None,
+               other_max_change=new["other_long_max"] - old["other_long_max"] if old["other_long_count"] else None)
     np.testing.assert_allclose(new["gap"] - old["gap"], row["shift_long"] - row["shift_short"], atol=1e-12)
     return row
 
 
 def tails(seed, old, new):
-    old, new = old[-11:], new[-11:]
-    steps = list(range(14000, 15001, 100))
-    assert [r["step"] for r in old] == [r["step"] for r in new] == steps
+    start = old[-1]["step"] - 1000
+    old, new = ([r for r in seq if r["step"] >= start] for seq in (old, new))
+    steps = [r["step"] for r in old]
+    assert steps == [r["step"] for r in new]
     row = dict(seed=seed, snapshots=len(steps))
     for name, seq in (("old", old), ("new", new)):
         row["correct_" + name] = sum(r["route"] == "short" for r in seq)
         row["actual_error_lt_0p2_" + name] = sum(r["actual_error_lt_0p2"] for r in seq)
         for k in ("d_short", "d_long", "abs_short", "abs_long", "gap", "gap_error", "mu_mae", "max_query_error",
                   "other_long_mae", "other_long_max", "S", "eta_mu", "eta_nu"):
-            row[f"{k}_{name}_min"] = min(r[k] for r in seq)
-            row[f"{k}_{name}_max"] = max(r[k] for r in seq)
+            values = [r[k] for r in seq if r[k] is not None]
+            row[f"{k}_{name}_min"] = min(values, default=None)
+            row[f"{k}_{name}_max"] = max(values, default=None)
     for metric in ("gap_error", "abs_long", "abs_short", "other_long_mae", "other_long_max"):
-        row[metric + "_lower_with_nu"] = sum(b[metric] < a[metric] for a, b in zip(old, new))
+        pairs = [(a[metric], b[metric]) for a, b in zip(old, new) if a[metric] is not None and b[metric] is not None]
+        row[metric + "_lower_with_nu"] = sum(b < a for a, b in pairs) if pairs else None
     return row
 
 
@@ -209,7 +227,7 @@ def run(root):
             np.testing.assert_array_equal(saved[k], val)
     ev = Evaluation(data, weighted.mu)
     children, = forks.values()
-    assert set(children) == {ev.short, ev.long} and len(ev.other_ids) == 55
+    assert set(children) == {ev.short, ev.long}
     measures = ev.weights
     streams = replay_queries(measures, plan["sampler_seed"], plan["training"]["steps"], plan["training"]["batch_size"])
     archive = read_json(BASE / "verification.json")

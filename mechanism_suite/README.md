@@ -65,6 +65,13 @@ $SUITE_PY -m experiments.neural_baseline_repair.qualify \
 
 ## 单个任务、方法与独立评价
 
+31/33 步的双路线 `cheap` 图可以用保存的生成器配置单独创建。产物含训练日志、图结构和独立计算的评价参考。[31/33 图配置](../configs/mechanism_suite/tasks/two_route_31_33_cheap.json)
+
+```sh
+$SUITE_PY -m mechanism_suite prepare --out results/case_31_33_new \
+  --task-config configs/mechanism_suite/tasks/two_route_31_33_cheap.json
+```
+
 ```sh
 $SUITE_PY -m mechanism_suite prepare --out results/case_256_new \
   --nodes 256 --family shared_suffix --arm cheap --task-seed 11

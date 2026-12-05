@@ -1,0 +1,7 @@
+{
+  "nodes": 64,
+  "family": "two_route",
+  "arm": "cheap",
+  "seed": 0,
+  "gap": 2
+}

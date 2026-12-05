@@ -81,11 +81,16 @@ def generate(nodes=256, family="two_route", arm="cheap", seed=0, gap=2,
 
 
 def prepare_case(output, task_config, risk_budgets=(0.05, 0.0001)):
+    graph, structure = generate(**task_config)
+    return write_case(output, task_config, graph, structure, risk_budgets)
+
+
+def write_case(output, task_config, graph, structure, risk_budgets=(0.05, 0.0001)):
+    """Write a generated graph or a logged-query intervention with its own references."""
     from .references import reference
     risk_budgets = list(risk_budgets)
     if not risk_budgets or any(not np.isfinite(b) or b < 0 for b in risk_budgets):
         raise ValueError("at least one finite nonnegative reference budget is required")
-    graph, structure = generate(**task_config)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     (output / "train").mkdir()
