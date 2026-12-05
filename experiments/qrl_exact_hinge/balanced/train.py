@@ -173,10 +173,10 @@ def worker(root, job, plan):
     print(f"{path.name}: 15000 updates in {result['training_seconds']:.1f}s", flush=True)
 
 
-def execute(root, module, job, *extra):
+def execute(root, module, job, *extra, package=MODULE):
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(REPO), os.environ.get("PYTHONPATH")])),
                PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
-    subprocess.run([sys.executable, "-m", MODULE + "." + module, "--root", str(root), "--job",
+    subprocess.run([sys.executable, "-m", package + "." + module, "--root", str(root), "--job",
                     job["label"], str(job["seed"]), *extra], cwd=root / "sources" / job["method"], env=env, check=True)
 
 
