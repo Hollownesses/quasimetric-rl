@@ -37,4 +37,4 @@ R=results/powderworld_paired_replay
 
 ## 第三轮
 
-小图多种子和留出查询实验通过 `round3` 子命令运行。[复跑命令与冻结设计](round3/README.md)
+完整 play 策略成功率与多种子留出查询实验通过同一入口的 `round3` 子命令运行。[复跑命令与冻结设计](round3/README.md)

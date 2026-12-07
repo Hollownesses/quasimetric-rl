@@ -1,24 +1,31 @@
-"""Report paired small-graph checkpoints and held-out queries."""
+"""Report observed checkpoints only. The public trainer publishes its evaluations independently."""
 import numpy as np
 
 from round2 import atomic_bytes, read, save_json
 from round2_report import csv_bytes
 from plot_distances import paired_figure
+from plot_public import training_curve
+from public_report import CURVE, headline, public_lines, public_summary
 from small_results import collect,coverage,natural_edges
+
+
+LABELS={'shifted':'换画布位置','extended':'延长后缀','delayed':'延迟汇合','switch_column':'重画换列','play':'第 358 回合'}
 
 
 def avg(rows,key):
     return float(np.mean([r[key] for r in rows]))
 
 
-def markdown(out,cfg,tables,cov):
+def markdown(out,cfg,tables,cov,pub,with_plot):
     small=cfg['small']
     main=small['main_step']
     main_rows={k:[r for r in rows if r['step']==main] for k,rows in tables.items() if k!='risks'}
     selection=read(out/'small'/'selection.json')['cases']
     gates=main_rows['seed_gate']
     held=[r for r in main_rows['natural_comparison'] if r['case'] in selection and r['split']=='heldout']
-    intro=['# Powderworld 第三轮小图多种子实验','']
+    intro=['# Powderworld 第三轮实验','']
+    if pub:
+        intro.extend([headline(pub, cfg['public']), ''])
     if len(gates)==len(small['seeds']) and len(held)==len(small['seeds'])*len(selection):
         passed=sum(r['promote'] for r in gates)
         wins=sum(r['advantage']>0 for r in held)
@@ -27,7 +34,11 @@ def markdown(out,cfg,tables,cov):
         intro+=[f"2,048 步小图检验中，B 在 {passed}/4 个种子达到自定义图的距离与重画排序门槛，"
                 f"在 {wins}/{len(held)} 个新增自然图与种子配对上有更低的留出长程 MAE。"
                 f"真实并列的留出分叉判对次数为 B {ties[0]}/{n}、达预算平方 {ties[1]}/{n}。",'']
-    lines=intro+[
+    lines=intro
+    if pub:
+        lines.extend(public_lines(out, cfg['public'], pub, with_plot=with_plot))
+        lines.append('')
+    lines += [
             '## 四个自定义布局与原第 358 回合','',
             f"小图沿用第二轮的线性推远。主读数均为 {main:,} 步，另存 768 步。种子 0 直接引用第二轮检查点，"
             '种子 1、2、3 只更换网络初始化，所有种子沿用同图的一份查询、动作目标与边支持。'
@@ -131,18 +142,28 @@ def markdown(out,cfg,tables,cov):
             '拆分表的距离和分差都使用至少 18 步的查询。横线表示该拆分没有两个后继都符合条件的等成本目标。所有较短目标的分差与排序另列在明细中。'
             '[逐种子与拆分比较](small/natural_comparison.csv) · [所有距离点对](small/distance_pairs.csv) · [逐动作排序](small/ranking.csv) · '
             '[晋级判定](small/seed_gate.csv)','',
-            '## 复跑与检查点','',
-            '既有布局的种子 0 引用第二轮检查点。新训练组在 768 和 2,048 步各保存模型、Adam 和批次游标。'
-            '逐项数据和核验记录由复跑生成。'
-            '[复跑命令](../../experiments/powderworld_paired/round3/README.md) · '
-            '[实验配置](../../experiments/powderworld_paired/round3/config.json) · [小图检查点清单](small/checkpoints.csv) · '
-            '[逐布局距离](small/distances.csv) · [核验记录](verification.json)','']
+            '## 复跑与检查点','']
+    if pub:
+        lines.extend([
+            '共同检查点保存两组模型、Adam、JAX 随机状态、NumPy MT19937 采样状态、更新游标、批次滚动哈希与训练秒数。'
+            '复跑说明给出了公开试跑、附加检查点评估和后续正式预算的入口。',
+            '',
+        ])
+    lines += [
+        '既有布局的种子 0 引用第二轮检查点。新训练组在 768 和 2,048 步各保存模型、Adam 和批次游标。'
+        '逐项数据和核验记录由复跑生成。报告中的归档路径指向本地实验产物。'
+        '[复跑命令](../../experiments/powderworld_paired/round3/README.md) · '
+        '[实验配置](../../experiments/powderworld_paired/round3/config.json) · '
+        '[小图检查点清单](small/checkpoints.csv) · [逐布局距离](small/distances.csv) · [核验记录](verification.json)',
+        '',
+    ]
     return '\n'.join(lines)
 
 
 def produce(out,cfg):
     tables=collect(out,cfg)
     cov=coverage(out,cfg)
+    pub=public_summary(out)
     folder=out/'small'
     for k,rows in tables.items():
         if rows:
@@ -150,7 +171,22 @@ def produce(out,cfg):
     save_json(folder/'natural_coverage.json',cov)
     atomic_bytes(folder/'natural_edges.csv',csv_bytes(natural_edges(out,cfg)))
     atomic_bytes(folder/'paired_mae.svg',paired_figure(tables,read(folder/'selection.json')['cases']))
-    atomic_bytes(out/'report.md',markdown(out,cfg,tables,cov).encode())
+    with_plot = False
+    if pub:
+        from public_train import episode_seeds
+        settings = cfg['public']
+        period = settings['checkpoint_every']
+        with_plot = any(row['cursor'] % period == 0 for row in pub['snapshots'])
+        if with_plot:
+            atomic_bytes(out / CURVE, training_curve(pub['snapshots'], pub['evaluations'], settings))
+        save_json(out/'public_snapshot.json',pub)
+        seeds=[]
+        for task in range(1,6):
+            for episode in range(1,settings['eval_episodes']+1):
+                env,policy=episode_seeds(settings,task,episode)
+                seeds.append(dict(task=task,episode=episode,env_seed=env,policy_seed=policy))
+        atomic_bytes(out/'public'/'evaluation_seeds.csv',csv_bytes(seeds))
+    atomic_bytes(out/'report.md',markdown(out,cfg,tables,cov,pub,with_plot).encode())
     print('Reported small-graph readouts',len(tables['checkpoints']),flush=True)
     return tables
 

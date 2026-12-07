@@ -3,7 +3,13 @@
   "round2": "results/powderworld_round2_20261205",
   "public": {
     "dataset": "powderworld-easy-play-v0",
-    "url": "https://rail.eecs.berkeley.edu/datasets/ogbench/powderworld-easy-play-v0.npz"
+    "url": "https://rail.eecs.berkeley.edu/datasets/ogbench/powderworld-easy-play-v0.npz",
+    "training_seed": 0, "sampling_seed": 0, "evaluation_seed": 260305,
+    "batch_size": 256, "lr": 0.0003, "encoder": "impala_small", "quasimetric_type": "iqe",
+    "actor_loss": "awr", "discrete": true, "alpha": 3.0, "eps": 0.05,
+    "kappa": 2.0, "rho": 0.0, "updates": 100000, "future_updates": 500000,
+    "speed_at": 10000, "evaluate_at": [50000, 100000], "checkpoint_every": 1000,
+    "eval_episodes": 10, "eval_temperature": 0.3
   },
   "small": {
     "seeds": [0, 1, 2, 3], "readout_steps": [768, 2048, 4096], "main_step": 2048,

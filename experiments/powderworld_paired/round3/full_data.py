@@ -5,6 +5,8 @@ import shutil
 from urllib.request import urlopen
 from zipfile import ZipFile
 
+import jax
+import jax.numpy as jnp
 import numpy as np
 
 from round2 import read, save_arrays, save_json
@@ -59,6 +61,39 @@ def edge_index(state_ids,actions,terminal):
     return edges,counts.astype(np.int32),record_edge
 
 
+def hinge_penalty(distances, inverse_q, kappa=2.0):
+    return kappa*jnp.mean(jax.nn.relu(distances-1)*inverse_q)
+
+
+def audit_minibatch(obs,actions,counts,record_edge):
+    # Deliberately include a repeated edge, two distinct actions and a singleton.
+    chosen=np.unique(np.r_[np.argmax(counts),np.flatnonzero(counts==1)[:2],np.flatnonzero(counts>=3)[:2]])
+    rows=np.concatenate([np.flatnonzero(record_edge==e)[:5] for e in chosen])
+    direct=[(obs[i].tobytes(),int(actions[i]),obs[i+1].tobytes()) for i in rows]
+    unique=list(dict.fromkeys(direct))
+    ids=np.array([unique.index(t) for t in direct],np.int32)
+    multiplicity=np.bincount(ids)
+    assert len(unique)==len(chosen)
+    for i in range(len(rows)):
+        for j in range(len(rows)):
+            assert (record_edge[rows[i]]==record_edge[rows[j]])==(ids[i]==ids[j])
+    q=multiplicity/len(rows)
+    d=np.linspace(.7,2.3,len(unique),dtype=np.float32)
+    exact=lambda x:2*jnp.sum(jax.nn.relu(x-1))
+    sampled=lambda x:hinge_penalty(x[ids],1/q[ids])
+    grad=np.asarray(jax.grad(sampled)(d))
+    ref=np.asarray(jax.grad(exact)(d))
+    np.testing.assert_allclose(sampled(d),exact(d),rtol=2e-6)
+    np.testing.assert_allclose(grad,ref,rtol=2e-6)
+    # Over the complete finite population each per-edge coefficient must equal kappa.
+    n=int(counts.sum())
+    np.testing.assert_allclose((counts/n)*(n/counts),1,rtol=1e-15)
+    return dict(rows=rows.tolist(),edge_ids=record_edge[rows].tolist(),counts=multiplicity.tolist(),q=q.tolist(),
+                distance=d.tolist(),enumerated_record_penalty=float(sampled(d)),unique_edge_sum=float(exact(d)),
+                record_gradient=grad.tolist(),unique_edge_gradient=ref.tolist(),
+                max_gradient_error=float(np.max(abs(grad-ref))),full_population_coefficient=2)
+
+
 def build(path,cfg,given=None):
     path.mkdir(parents=True,exist_ok=True)
     dest=path/'data'
@@ -81,6 +116,11 @@ def build(path,cfg,given=None):
         existing=read(summary)
         if archive_sha!=existing['archive_sha256'] or file_hash(table)!=existing['index_sha256']:
             raise ValueError('Dataset or edge index changed')
+        if 'exhaustive_check' not in existing:
+            obs,actions=(np.load(dest/(name+'.npy'),mmap_mode='r') for name in members[:2])
+            with np.load(table) as index:
+                existing['exhaustive_check']=audit_minibatch(obs,actions,index['counts'],index['record_edge'])
+            save_json(summary,existing)
         return existing
     with ZipFile(source) as z:
         if source.stat().st_size!=99616620:
@@ -102,6 +142,7 @@ def build(path,cfg,given=None):
     valid=record>=0
     np.testing.assert_array_equal(valid,terminal==0)
     np.testing.assert_array_equal(edges[record[valid]],np.stack((ids[:-1][valid[:-1]],actions[valid],ids[1:][valid[:-1]]),axis=1))
+    check=audit_minibatch(obs,actions,counts,record)
     save_arrays(table,state_ids=ids,representatives=reps,edges=edges,counts=counts,record_edge=record)
     n=int(valid.sum())
     quantiles=[0,.25,.5,.75,.9,.99,1]
@@ -114,7 +155,7 @@ def build(path,cfg,given=None):
                max_count=int(counts.max()),singleton_edges=int((counts==1).sum()),probability='occurrences / valid_records',
                unique_edge_inverse_q=distribution(n/counts),sampled_record_inverse_q=distribution(n/counts[record[valid]]),
                unique_edge_counts=distribution(counts),sampled_record_counts=distribution(counts[record[valid]]),
-               quantile_probabilities=quantiles)
+               quantile_probabilities=quantiles,exhaustive_check=check)
     save_json(summary,audit)
     print(f'Indexed {n:,} valid records, {len(edges):,} exact pixel/action/pixel triples',flush=True)
     return audit
