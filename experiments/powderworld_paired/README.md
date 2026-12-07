@@ -34,3 +34,7 @@ R=results/powderworld_paired_replay
 - critic 的线性推远使用相同的可达查询批次。每次更新重新编码全部像素状态，以当前参数计算全部不同原生边。原平方对照用归一化频率计算平方风险及对偶梯度。最大值法和方案 A、B 分别按不加频率权重的最大值、二范数和逐边和计算。公式来源为 [最大值法](../../results/calibrated_max_20261117/report.md)、[方案 A](../../results/qrl_feasible_normalization_20261129/method.md) 和 [方案 B](../../results/qrl_exact_hinge_20261129/method.md)。
 - 每个 AWR 源状态在每次更新有一个固定的可达目标，所有观测出边均可继续到达。所有组共享这份目标序列。对同一源的动作按显式边权归一化，各源的总质量相等。官方 AWR 使用该方法实际交付的距离计算优势。具体权重见 [edge_weights.csv](../../results/powderworld_paired_20261205/edge_weights.csv)。
 - 用相同模拟器后继计算成本分数 `1 + d̂(s′,g)`。等成本分差为补 B 减补 A，重画分差分别减补 A 和补 B。并列容差固定为 0.25 原生步。长程 MAE 的样本为两端画笔都等待选材料、真实距离至少 18 步的全部可达有序点对。三个后继到长程目标的 MAE 另列。
+
+## 第三轮
+
+小图多种子和留出查询实验通过 `round3` 子命令运行。[复跑命令与冻结设计](round3/README.md)

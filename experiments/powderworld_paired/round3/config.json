@@ -1,0 +1,16 @@
+{
+  "round": 3,
+  "round2": "results/powderworld_round2_20261205",
+  "public": {
+    "dataset": "powderworld-easy-play-v0",
+    "url": "https://rail.eecs.berkeley.edu/datasets/ogbench/powderworld-easy-play-v0.npz"
+  },
+  "small": {
+    "seeds": [0, 1, 2, 3], "readout_steps": [768, 2048, 4096], "main_step": 2048,
+    "existing_cases": ["delayed", "play", "shifted", "extended", "switch_column"],
+    "heldout_fraction": 0.2, "split_seed": 31629, "max_new_cases": 3,
+    "long_min_steps": 18, "max_fresh_strokes": 10,
+    "selection": "Search the union of all 1000 logged contiguous plant prefixes, including different x selections and delayed merges. Both branches must add fresh cells, have observed native edges and reach an identical ready goal at the missing-cell lower bound. Exclude the round-2 fork. Prioritize the x=7 y=4/5 example, then first merges after more strokes, longer common goals, and lexical tie breaks. Require distinct fork states. Record observed episodes for every witness edge. Use full valid log counts on the selected supports.",
+    "query_split": "Use all reachable source-to-ready-goal pairs of exact cost >=18 on each new graph. Group the two successors for each common equal-cost goal. Reserve the closest feasible number to 20%, using deterministic groups and a fixed seed. Remove held-out pairs from both uniform and final-goal critic draws. Keep all native edges. Report short forks separately when long queries are unavailable."
+  }
+}

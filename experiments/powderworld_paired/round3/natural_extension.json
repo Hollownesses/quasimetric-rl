@@ -1,0 +1,6 @@
+{
+  "membership": "Keep the three distinct plant forks from topology-only discovery, in their original priority order.",
+  "target": "Before fitting any new-graph model, inspect all full-log occurrences of the plant-only goal. Extend the shared suffix with consecutive logged native strokes, up to ten fresh strokes from the fork. Choose the longest target for which each shortest witness attains the material lower bound, breaking ties by first record number. Retain the plant-only goal as a secondary query.",
+  "certificate": "In Easy, plant is static, there is no water/wood/ice, and a native brush occupies one aligned cell. Each new plant cell needs a plant brush. A stone brush introduces at most 16 stone pixels; gravity redistributes stone. Add the missing plant cells and the ceiling of net positive stone gain divided by 16, account for the already selected material/column, and require an exact match to the replayed BFS upper bound.",
+  "split": "Where possible reserve a complete equal-cost successor pair in the holdout and another in training. Fill the remaining rounded 20% quota from other certified long pairs."
+}

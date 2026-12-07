@@ -23,6 +23,13 @@ __pycache__
 
 .gdb_history
 
+# Regenerable Powderworld round 3 play index and locks.
+results/powderworld_round3_*/public/data/*.npy
+results/powderworld_round3_*/public/data/powderworld-easy-play-v0.npz
+results/powderworld_round3_*/public/data/*.download
+results/powderworld_round3_*/**/.lock
+results/powderworld_round3_*/**/.*.lock
+
 .vscode
 
 .venv/

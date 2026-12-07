@@ -17,6 +17,14 @@ def write_json(path, value):
 
 
 def main():
+    import sys
+    if sys.argv[1:2] == ["round3"]:
+        import runpy
+        third = HERE / "round3"
+        sys.argv.pop(1)
+        sys.path.insert(0, str(third))
+        runpy.run_path(str(third / "run.py"), run_name="__main__")
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("smoke", "run", "report", "verify"))
     parser.add_argument("--config", type=Path)

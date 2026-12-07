@@ -13,10 +13,13 @@ METHODS = ("squared", "max", "A", "B")
 LABELS = {"squared": "原平方松弛 + 线性推远", "max": "最大值法", "A": "方案 A", "B": "方案 B"}
 
 
-def schedule(graph, cfg, steps):
+def schedule(graph, cfg, steps, excluded_queries=()):
     """Sample pixel-query indices from topology only, independently of edge frequencies."""
     qrng, frng, arng = (np.random.default_rng(seed) for seed in np.random.SeedSequence(cfg["schedule_seed"]).spawn(3))
-    support = np.argwhere(graph.reach & ~np.eye(len(graph.reach), dtype=bool)).astype(np.int32)
+    allowed = graph.reach & ~np.eye(len(graph.reach), dtype=bool)
+    for s, g in excluded_queries:
+        allowed[s, g] = False
+    support = np.argwhere(allowed).astype(np.int32)
     final = support[support[:, 1] == graph.final_goal]
     queries = np.concatenate([
         support[qrng.integers(len(support), size=(steps, cfg["query_batch_uniform"]))],
