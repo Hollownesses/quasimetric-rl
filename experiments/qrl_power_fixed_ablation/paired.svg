@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="688" viewBox="0 0 1280 688" role="img" aria-labelledby="title desc">
+<title id="title">PointMaze，十个种子的百万步配对比较</title>
+<desc id="desc">左图为十个种子的末点配对成功率。右图为 Task 3 和 Task 4 在十万步至一百万步之间的十种子平均成功率。阻尼方法在 Task 4 末点高 32.4 个百分点，在 Task 3 低 13.0 个百分点。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;font-variant-numeric:tabular-nums;}</style>
+<rect width="1280" height="688" fill="#f7fafb"/><rect x="24" y="108" width="568" height="505" fill="white" rx="16"/><rect x="610" y="108" width="646" height="505" fill="white" rx="16"/>
+<text x="41" y="49" font-size="32" fill="#162c46" font-weight="700" text-anchor="start">PointMaze 百万步配对结果</text>
+<text x="42" y="84" font-size="17" fill="#4d6579" font-weight="400" text-anchor="start">同种子、同批次与评估起点     ·     batch 256     ·     每次评估 250 回合</text>
+<circle cx="832" cy="55" r="8" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<text x="852" y="62" font-size="20" fill="#526aad" font-weight="650" text-anchor="start">QRL  78.04%</text>
+<circle cx="1010" cy="55" r="8" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="1030" y="62" font-size="20" fill="#007c6a" font-weight="650" text-anchor="start">阻尼幂次  83.04%</text>
+<text x="47" y="146" font-size="22" fill="#162c46" font-weight="650" text-anchor="start">末点成功率（%）</text>
+<text x="46" y="183" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">种子</text>
+<text x="553" y="183" font-size="14" fill="#4d6579" font-weight="500" text-anchor="end">差值（百分点）</text>
+<line x1="148.22222222222223" y1="196" x2="148.22222222222223" y2="585" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="148.22222222222223" y="183" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">60</text>
+<line x1="222.66666666666666" y1="196" x2="222.66666666666666" y2="585" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="222.66666666666666" y="183" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">70</text>
+<line x1="297.1111111111111" y1="196" x2="297.1111111111111" y2="585" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="297.1111111111111" y="183" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">80</text>
+<line x1="371.55555555555554" y1="196" x2="371.55555555555554" y2="585" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="371.55555555555554" y="183" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">90</text>
+<line x1="446" y1="196" x2="446" y2="585" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="446" y="183" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">100</text>
+<text x="64" y="218" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">10</text>
+<line x1="258.4" y1="212" x2="294.1333333333334" y2="212" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="258.4" cy="212" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="294.1333333333334" cy="212" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="218" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+4.8</text>
+<text x="64" y="258" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">11</text>
+<line x1="180.97777777777782" y1="252" x2="285.20000000000005" y2="252" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="180.97777777777782" cy="252" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="285.20000000000005" cy="252" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="258" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+14.0</text>
+<text x="64" y="298" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">12</text>
+<line x1="142.26666666666668" y1="292" x2="329.8666666666667" y2="292" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="142.26666666666668" cy="292" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="329.8666666666667" cy="292" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="298" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+25.2</text>
+<text x="64" y="338" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">13</text>
+<text x="79" y="337" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">*</text>
+<line x1="255.42222222222225" y1="332" x2="320.93333333333334" y2="332" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="255.42222222222225" cy="332" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="320.93333333333334" cy="332" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="338" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+8.8</text>
+<text x="64" y="378" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">14</text>
+<line x1="392.4000000000001" y1="372" x2="309.02222222222224" y2="372" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="392.4000000000001" cy="372" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="309.02222222222224" cy="372" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="378" font-size="17" fill="#ac5231" font-weight="600" text-anchor="end">-11.2</text>
+<text x="64" y="418" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">15</text>
+<text x="79" y="417" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">*</text>
+<line x1="276.26666666666665" y1="412" x2="297.1111111111111" y2="412" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="276.26666666666665" cy="412" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="297.1111111111111" cy="412" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="418" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+2.8</text>
+<text x="64" y="458" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">16</text>
+<text x="79" y="457" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">*</text>
+<line x1="398.3555555555556" y1="452" x2="332.84444444444455" y2="452" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="398.3555555555556" cy="452" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="332.84444444444455" cy="452" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="458" font-size="17" fill="#ac5231" font-weight="600" text-anchor="end">-8.8</text>
+<text x="64" y="498" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">17</text>
+<text x="79" y="497" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">*</text>
+<line x1="291.15555555555557" y1="492" x2="380.48888888888894" y2="492" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="291.15555555555557" cy="492" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="380.48888888888894" cy="492" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="498" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+12.0</text>
+<text x="64" y="538" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">18</text>
+<text x="79" y="537" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">*</text>
+<line x1="300.0888888888889" y1="532" x2="335.82222222222225" y2="532" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="300.0888888888889" cy="532" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="335.82222222222225" cy="532" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="538" font-size="17" fill="#007c6a" font-weight="600" text-anchor="end">+4.8</text>
+<text x="64" y="578" font-size="17" fill="#162c46" font-weight="500" text-anchor="middle">19</text>
+<text x="79" y="577" font-size="15" fill="#4d6579" font-weight="400" text-anchor="start">*</text>
+<line x1="329.8666666666667" y1="572" x2="312" y2="572" stroke="#b7c4ce" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="329.8666666666667" cy="572" r="6.5" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="312" cy="572" r="6.5" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="546" y="578" font-size="17" fill="#ac5231" font-weight="600" text-anchor="end">-2.4</text>
+<text x="635" y="146" font-size="22" fill="#162c46" font-weight="650" text-anchor="start">关键任务成功率（%）</text>
+<line x1="894" y1="139" x2="933" y2="139" stroke="#4d6579" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="942" y="145" font-size="16" fill="#4d6579" font-weight="400" text-anchor="start">Task 3</text>
+<line x1="1042" y1="139" x2="1080" y2="139" stroke="#4d6579" stroke-width="3" stroke-dasharray="none"/>
+<text x="1089" y="145" font-size="16" fill="#4d6579" font-weight="400" text-anchor="start">Task 4</text>
+<line x1="682" y1="529" x2="1127" y2="529" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="666" y="534" font-size="15" fill="#4d6579" font-weight="500" text-anchor="end">0</text>
+<line x1="682" y1="462.8" x2="1127" y2="462.8" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="666" y="467.8" font-size="15" fill="#4d6579" font-weight="500" text-anchor="end">20</text>
+<line x1="682" y1="396.6" x2="1127" y2="396.6" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="666" y="401.6" font-size="15" fill="#4d6579" font-weight="500" text-anchor="end">40</text>
+<line x1="682" y1="330.4" x2="1127" y2="330.4" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="666" y="335.4" font-size="15" fill="#4d6579" font-weight="500" text-anchor="end">60</text>
+<line x1="682" y1="264.2" x2="1127" y2="264.2" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="666" y="269.2" font-size="15" fill="#4d6579" font-weight="500" text-anchor="end">80</text>
+<line x1="682" y1="198" x2="1127" y2="198" stroke="#dce4e9" stroke-width="1" stroke-dasharray="none"/>
+<text x="666" y="203" font-size="15" fill="#4d6579" font-weight="500" text-anchor="end">100</text>
+<line x1="682" y1="531" x2="682" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="682" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">10</text>
+<line x1="731.4444444444445" y1="531" x2="731.4444444444445" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="731.4444444444445" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">20</text>
+<line x1="780.8888888888889" y1="531" x2="780.8888888888889" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="780.8888888888889" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">30</text>
+<line x1="879.7777777777778" y1="531" x2="879.7777777777778" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="879.7777777777778" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">50</text>
+<line x1="1028.111111111111" y1="531" x2="1028.111111111111" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="1028.111111111111" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">80</text>
+<line x1="1077.5555555555557" y1="531" x2="1077.5555555555557" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="1077.5555555555557" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">90</text>
+<line x1="1127" y1="531" x2="1127" y2="537" stroke="#4d6579" stroke-width="1" stroke-dasharray="none"/>
+<text x="1127" y="556" font-size="15" fill="#4d6579" font-weight="500" text-anchor="middle">100</text>
+<text x="905" y="589" font-size="16" fill="#4d6579" font-weight="500" text-anchor="middle">训练步数（万步）</text>
+<polyline points="682,217.19799999999998 731.4444444444445,246.32599999999996 780.8888888888889,235.072 879.7777777777778,245.664 1028.111111111111,270.82 1077.5555555555557,288.03200000000004 1127,305.244" stroke="#526aad" stroke-width="3.2" fill="none" stroke-dasharray="none"/>
+<circle cx="682" cy="217.19799999999998" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="731.4444444444445" cy="246.32599999999996" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="780.8888888888889" cy="235.072" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="879.7777777777778" cy="245.664" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="1028.111111111111" cy="270.82" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="1077.5555555555557" cy="288.03200000000004" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="1127" cy="305.244" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<text x="1140" y="311.244" font-size="17" fill="#526aad" font-weight="650" text-anchor="start">67.6%</text>
+<polyline points="682,209.916 731.4444444444445,203.95799999999997 780.8888888888889,205.94400000000002 879.7777777777778,201.97199999999998 1028.111111111111,198 1077.5555555555557,199.324 1127,198" stroke="#007c6a" stroke-width="3.2" fill="none" stroke-dasharray="none"/>
+<circle cx="682" cy="209.916" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="731.4444444444445" cy="203.95799999999997" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="780.8888888888889" cy="205.94400000000002" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="879.7777777777778" cy="201.97199999999998" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="1028.111111111111" cy="198" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="1077.5555555555557" cy="199.324" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="1127" cy="198" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="1140" y="204" font-size="17" fill="#007c6a" font-weight="650" text-anchor="start">100.0%</text>
+<polyline points="682,529 731.4444444444445,523.704 780.8888888888889,519.732 879.7777777777778,489.942 1028.111111111111,434.996 1077.5555555555557,424.404 1127,409.178" stroke="#526aad" stroke-width="3.2" fill="none" stroke-dasharray="8 5"/>
+<circle cx="682" cy="529" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="731.4444444444445" cy="523.704" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="780.8888888888889" cy="519.732" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="879.7777777777778" cy="489.942" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="1028.111111111111" cy="434.996" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="1077.5555555555557" cy="424.404" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<circle cx="1127" cy="409.178" r="4.9" fill="#526aad" stroke="white" stroke-width="1.6"/>
+<text x="1140" y="415.178" font-size="17" fill="#526aad" font-weight="650" text-anchor="start">36.2%</text>
+<polyline points="682,519.07 731.4444444444445,493.914 780.8888888888889,491.928 879.7777777777778,480.012 1028.111111111111,460.81399999999996 1077.5555555555557,461.476 1127,452.20799999999997" stroke="#007c6a" stroke-width="3.2" fill="none" stroke-dasharray="8 5"/>
+<circle cx="682" cy="519.07" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="731.4444444444445" cy="493.914" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="780.8888888888889" cy="491.928" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="879.7777777777778" cy="480.012" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="1028.111111111111" cy="460.81399999999996" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="1077.5555555555557" cy="461.476" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<circle cx="1127" cy="452.20799999999997" r="4.9" fill="#007c6a" stroke="white" stroke-width="1.6"/>
+<text x="1140" y="458.20799999999997" font-size="17" fill="#007c6a" font-weight="650" text-anchor="start">23.2%</text>
+<text x="44" y="654" font-size="16" fill="#4d6579" font-weight="400" text-anchor="start">* 为本次新增的六个种子。差值按阻尼幂次减 QRL 计算。右图各点评估十个种子，每个任务每个种子 50 回合。</text>
+</svg>
