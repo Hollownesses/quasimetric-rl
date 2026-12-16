@@ -1,0 +1,12 @@
+bundle/
+inputs.tar.gz
+.pack-*/
+.cache/
+__pycache__/
+.venv/
+runs/
+*.log
+
+# train.py puts smoke-test artifacts in these two method directories.
+/tests/damped/
+/tests/schedule/
