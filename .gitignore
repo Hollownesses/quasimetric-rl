@@ -33,3 +33,54 @@ results/powderworld_round3_*/**/.*.lock
 .vscode
 
 .venv/
+
+# Power-QRL result trees contain generated data and checkpoints. Keep the
+# directory paths traversable so nested reports and the protocol are visible.
+/results/qrl_budget_transfer_*/**
+/results/qrl_geometry_flow_*/**
+/results/qrl_power_*/**
+/results/lift32_graph_audit_*/**
+!/results/qrl_budget_transfer_*/**/
+!/results/qrl_geometry_flow_*/**/
+!/results/qrl_power_*/**/
+!/results/lift32_graph_audit_*/**/
+!/results/qrl_budget_transfer_*/**/*.md
+!/results/qrl_geometry_flow_*/**/*.md
+!/results/qrl_power_*/**/*.md
+!/results/lift32_graph_audit_*/**/*.md
+!/results/qrl_power_adaptive_20261214/pointmaze10k/protocol.json
+
+# Only figures embedded in these reports override the image/output rules.
+!/results/qrl_budget_transfer_20261213/benchmarks.png
+!/results/qrl_budget_transfer_20261213/graphs.png
+!/results/qrl_geometry_flow_20261213/comparison.png
+!/results/qrl_geometry_flow_20261213/task4.png
+!/results/qrl_power_paths_20261213/margins.png
+!/results/qrl_power_repair_20261213/all250.png
+!/results/qrl_power_repair_20261213/pointmaze.png
+!/results/lift32_graph_audit_20261214/decisions.png
+!/results/qrl_power_adaptive_20261214/feedback.png
+
+# Evaluation inputs copied into the GPU package.
+/results/ogbench_calibrated_max_v3_20261124/paired_cases.json
+/results/ogbench_max_path_preference_20261127/starts.npz
+
+# Power-QRL GPU runs, generated bundles (including links), and test outputs.
+# Leave test sources, environment.lock and the report's paired.svg visible.
+/experiments/qrl_power_fixed_ablation/bundle
+/experiments/qrl_power_preconditioned_gpu/bundle
+/experiments/qrl_paired_gpu/**/bundle
+/experiments/qrl_power_preconditioned_gpu/runs/
+/experiments/qrl_paired_gpu/**/runs
+/experiments/qrl_power_*/verification/**/*.json
+/experiments/qrl_paired_gpu/verification/**/*.json
+/experiments/qrl_power_*/.*.lock
+/experiments/qrl_paired_gpu/.*.lock
+/experiments/qrl_power_preconditioned_gpu/*.log
+/experiments/qrl_power_fixed_ablation/*.log
+/experiments/qrl_power_*/*.exit
+/experiments/qrl_paired_gpu/**/tests/*/seed[0-9]*/
+/experiments/qrl_power_preconditioned_gpu/tests/power_pc/seed[0-9]*/
+/experiments/qrl_power_fixed_ablation/run/
+/experiments/qrl_power_fixed_ablation/schedule.f32
+/experiments/qrl_power_fixed_ablation/schedule.json
