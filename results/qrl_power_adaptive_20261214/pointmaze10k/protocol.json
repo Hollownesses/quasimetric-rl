@@ -1,0 +1,73 @@
+{
+  "environment": "pointmaze-medium-navigate-v0",
+  "steps": 10000,
+  "seed": 0,
+  "batch_size": 256,
+  "data": "00bc93b9006b4a97cda425b112382960eea87f5f00166be4c485dc391356a443",
+  "config": {
+    "actor_geom_sample": false,
+    "actor_hidden_dims": [
+      512,
+      512,
+      512
+    ],
+    "actor_loss": "ddpgbc",
+    "actor_p_curgoal": 0.0,
+    "actor_p_randomgoal": 0.0,
+    "actor_p_trajgoal": 1.0,
+    "agent_name": "qrl",
+    "alpha": 0.0003,
+    "batch_size": 256,
+    "const_std": true,
+    "dataset_class": "GCDataset",
+    "discount": 0.99,
+    "discrete": false,
+    "encoder": null,
+    "eps": 0.05,
+    "frame_stack": null,
+    "gc_negative": false,
+    "latent_dim": 512,
+    "layer_norm": true,
+    "lr": 0.0003,
+    "p_aug": 0.0,
+    "quasimetric_type": "iqe",
+    "value_geom_sample": true,
+    "value_hidden_dims": [
+      512,
+      512,
+      512
+    ],
+    "value_p_curgoal": 0.0,
+    "value_p_randomgoal": 1.0,
+    "value_p_trajgoal": 0.0
+  },
+  "batches": "fdc14fcc1a54b427602879b5d7383641cec301eb282218a5e1dbb51c29b916f0",
+  "pilot": "45cd983279410acd652a638318006f7654ddfa422b3c90d47c62ffe0d5aada7a",
+  "effective_initial": "890a6e3eed18921b6c982758443fdcecf19304f1ef75e569b1944ae7a4e754cd",
+  "raw_initial": "ad7f73b6a8281cb390af807f2fa5b140aa58ea1e20950ddf2ed481533ac925ba",
+  "bank": "113b3bdd833a1107bd0c1260ab7aa3cb94c6f605a209597d91c0136ea210cc9e",
+  "temperature": 0,
+  "episodes": 250,
+  "preset": "t=1..10000, p=2+11*min((t-1)/999,1), K=2**(p-1)",
+  "fixed13": {
+    "p": 13,
+    "K": 4096
+  },
+  "archived": {
+    "lift32": "results/qrl_power_repair_20261213/lift32/s10000",
+    "qrl": "results/qrl_power_repair_20261213/qrl/s10000"
+  },
+  "new": [
+    "damped",
+    "adaptive",
+    "fixed13",
+    "schedule"
+  ],
+  "milestones": [
+    1000,
+    3000,
+    5000,
+    7500,
+    10000
+  ]
+}
