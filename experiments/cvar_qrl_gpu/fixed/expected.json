@@ -1,0 +1,18 @@
+{
+  "first100": {
+    "51": {
+      "chain": "948d6384eed5d84af4f7928860bb1f6442b66455c449cdac90625672cc834756",
+      "weight_chain": "c5ff9defeadb651db10353c21e1f8972103f104b10abc211a49681d7c5a8599c",
+      "back_chain": "883701ece4fe35c433f9830c647f8eac76e5dab6496c8fdfa768f0bc06f136fd"
+    },
+    "100": {
+      "chain": "589ed55ffb4585c67d99aeec8d0ffea71bbe8b7f5dec21eadbc2f0258c6180b9",
+      "weight_chain": "264a09ba32f920d0d5aac8a85dab7d084369941064fde3ded08d9d2dbe28ab38",
+      "back_chain": "006ff316fd926e4a2cc6ef9bb067878ecb8cce27e5a0b91ee62661bc7fbc3fbb"
+    }
+  },
+  "weights": {
+    "3000": "a44478534d2e4dac00f2bc32f9ff9d41b8ec403f98ddf2bebb8ebd4c97b1d879",
+    "10000": "b8d37597a4198eb2fbfd24068a1f78d1dc5b1f50de2e6a318d7e534e9d785857"
+  }
+}
