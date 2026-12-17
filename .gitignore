@@ -84,3 +84,46 @@ results/powderworld_round3_*/**/.*.lock
 /experiments/qrl_power_fixed_ablation/run/
 /experiments/qrl_power_fixed_ablation/schedule.f32
 /experiments/qrl_power_fixed_ablation/schedule.json
+
+# AR-QRL and CVaR-QRL reports. Keep raw runs and local audit data on disk.
+/results/ar_qrl_20261213/**
+/results/ar_qrl_panel_20261214/**
+/results/ar_qrl_cvar_20261214/**
+/results/cvar_causal_20261216/**
+!/results/ar_qrl_20261213/**/
+!/results/ar_qrl_panel_20261214/**/
+!/results/ar_qrl_cvar_20261214/**/
+!/results/cvar_causal_20261216/**/
+!/results/ar_qrl_20261213/**/*.md
+!/results/ar_qrl_panel_20261214/**/*.md
+!/results/ar_qrl_cvar_20261214/**/*.md
+!/results/cvar_causal_20261216/**/*.md
+
+# Figures embedded in the AR-QRL and CVaR-QRL reports.
+!/results/ar_qrl_20261213/long.png
+!/results/ar_qrl_20261213/policies.png
+!/results/ar_qrl_panel_20261214/paired.png
+!/results/ar_qrl_panel_20261214/training.png
+!/results/ar_qrl_cvar_20261214/actor.png
+!/results/ar_qrl_cvar_20261214/graphs.png
+!/results/ar_qrl_cvar_20261214/pointmaze.png
+!/results/ar_qrl_cvar_20261214/task4.png
+!/results/cvar_causal_20261216/cross.png
+!/results/cvar_causal_20261216/fork.png
+/results/cvar_million_20261216/local/
+!/results/cvar_million_20261216/paired.png
+!/results/cvar_million_20261216/learning.png
+!/results/cvar_million_20261216/tasks.png
+
+# GPU verification outputs and runtime files. fixed/expected.json is a test input.
+/experiments/cvar_qrl_gpu/verification/
+/experiments/cvar_qrl_gpu/fixed/verification/
+/experiments/qrl_batch_gpu/verification/
+/experiments/qrl_batch_gpu/runs/
+/experiments/qrl_batch_gpu/.cache/
+/experiments/qrl_batch_gpu/start*.lock
+/experiments/cvar_causal_gpu/runs/
+/experiments/cvar_causal_gpu/shared/runs/
+/experiments/cvar_causal_gpu/.cache/
+/experiments/cvar_causal_gpu/start.lock
+/experiments/cvar_causal_gpu/shared.lock
